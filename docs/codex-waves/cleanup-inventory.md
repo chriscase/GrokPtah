@@ -2,7 +2,7 @@
 
 Snapshot 2026-12-11 against `main` at `ab444e9`. 137 open PRs, 162 remote branches besides `main`.
 
-Nothing here has been closed or deleted. Proposed handling: close with a comment that names the archive tag, push `archive/<branch>` tags so every commit stays reachable, then delete the branch.
+**Applied 2026-12-11 (confirmed by Chris Case):** all 131 PRs marked Close were closed with a comment; heads remain at `refs/pull/<n>/head`. Branch archive tags and deletion are pending (they must run from the owner's machine). Proposed handling: close with a comment that names the archive tag, push `archive/<branch>` tags so every commit stays reachable, then delete the branch.
 
 ## Summary
 

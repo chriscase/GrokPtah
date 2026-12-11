@@ -97,7 +97,7 @@ If you touched Rust, also run, in each crate you touched: `cargo fmt --check`, `
 # Cleanup
 
 ```meta
-gate: Claude does this (C0); nothing is closed or deleted until you confirm the list.
+gate: Claude does this (C0). You confirmed the list; the PRs are closed, branch archive and deletion are pending.
 ```
 
 The repository has 137 open PRs and 162 remote branches besides `main`. 131 of those PRs were last touched in August or early September, and most no longer merge cleanly with `main`. Codex must never build on any of them. Full table: `docs/codex-waves/cleanup-inventory.md`.
@@ -107,6 +107,7 @@ The repository has 137 open PRs and 162 remote branches besides `main`. 131 of t
 - **Close (72):** 62 PRs stacked on branches that never reached `main`, plus 10 superseded Semantic Help PRs (Help shipped via #491 and #597).
 - **Close, your call (50):** main-targeting drafts from the August authority and Computer Use trains (#492). They conflict with `main`; their issues (#477, #478, #457, #458, #461, #462, #443, #444 and others) stay open as the trackers.
 - **Branches:** 24 branches with no PR are stale stacks from August. `integration` holds 19 unmerged hardening commits from November that merge cleanly. Promote it to `main` before Wave 1, so Codex branches start from current code.
+- **Status (2026-12-11):** the 131 PRs are closed, each with a comment; every head stays reachable at `refs/pull/<n>/head`. The 155 branches are not deleted yet: archive tags and branch deletion have to run from your own machine.
 - **Method:** each closed PR gets a comment that names its archive tag. Every branch is first pushed as `archive/<branch>`, so every commit stays reachable, and only then is it deleted. Nothing is lost, and any branch can be restored from its tag.
 
 # Wave 1 — Building blocks
