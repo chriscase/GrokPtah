@@ -40,6 +40,7 @@ Design sources (all committed):
 - **Screenshots:** the Phase 2 capture script needs macOS Chrome, so C2 adds a Linux headless capture that Codex can run.
 - **Issues:** one per story, including mapped ones, labelled `enhancement`, `desktop`, `P1`; each Codex PR uses `Closes #<issue>`.
 - **Agent lifecycle (C3) gates Wave 3, not Wave 2.** Wave 2 treats a missing lifecycle as active.
+- **Cleanup:** the stale PRs and branches are handled before Wave 1 (C0). Archive tags make every branch restorable, and nothing is closed or deleted without your confirmation.
 - **UX review gate:** each wave ends with an expert UX and accessibility review on the merged head (C7). P0 or P1 findings block the next wave, as #308 requires.
 - **Merging:** Claude reviews each Codex PR in place (no duplicate PRs), flags shared-file overlaps, fixes gaps in one push per PR, merges after green CI, and does not open the next wave until the person confirms.
 
@@ -51,6 +52,10 @@ You are implementing one story in the GrokPtah repository (`chriscase/GrokPtah`)
 - Start from the latest `main`. Create branch `codex/<issue>-<slug>`. One story per branch.
 - Open a **draft** pull request into `main`. Title: `<story id>: <story title> (#<issue>)`. The body must contain `Closes #<issue>` and `Part of #308`.
 - Never open a second PR for the same story. Push follow-up commits to the same branch. Do not force-push after review has started.
+
+**Stale branches and old PRs**
+- Branch only from the latest `origin/main`. Never base work on, merge, rebase onto or cherry-pick from any other branch, open or closed PR, or `archive/*` tag. A PR your prompt names as "reference only" may be read for ideas, but you must write the code fresh against `main`.
+- If a remote branch `codex/<issue>-*` already exists for your issue, or an open PR already references it, stop and report that in your reply instead of creating another.
 
 **Full checks (run all of them, not only focused tests)** — from `desktop/`:
 1. `npm ci`
@@ -89,11 +94,26 @@ If you touched Rust, also run, in each crate you touched: `cargo fmt --check`, `
 
 **PR body sections**: Summary · Issue · Files touched · Shared-file statement (which owned files you edited and confirmation you edited no others) · Checks run (command → result) · Checks not run · Screenshots (UI stories) · Needs from other stories · Help corpus follow-up.
 
+# Cleanup
+
+```meta
+gate: Claude does this (C0); nothing is closed or deleted until you confirm the list.
+```
+
+The repository has 137 open PRs and 162 remote branches besides `main`. 131 of those PRs were last touched in August or early September, and most no longer merge cleanly with `main`. Codex must never build on any of them. Full table: `docs/codex-waves/cleanup-inventory.md`.
+
+- **Keep (6):** #598 (Help fix, Nov), #585 and its repair #586 (workload reliability v2, Oct), #563 and #564 (Contained Browser clipboard), #631 (this plan).
+- **Close, keep as reference (9):** earlier UI drafts that overlap planned stories: #340 → W2-A, #342 → W2-C, #341 → W3-D, #420 and #421 → W2-C/W4-A, #360, #367, #375, #377 → C4. Story prompts may name them as reference only.
+- **Close (72):** 62 PRs stacked on branches that never reached `main`, plus 10 superseded Semantic Help PRs (Help shipped via #491 and #597).
+- **Close, your call (50):** main-targeting drafts from the August authority and Computer Use trains (#492). They conflict with `main`; their issues (#477, #478, #457, #458, #461, #462, #443, #444 and others) stay open as the trackers.
+- **Branches:** 24 branches with no PR are stale stacks from August. `integration` holds 19 unmerged hardening commits from November that merge cleanly. Promote it to `main` before Wave 1, so Codex branches start from current code.
+- **Method:** each closed PR gets a comment that names its archive tag. Every branch is first pushed as `archive/<branch>`, so every commit stays reachable, and only then is it deleted. Nothing is lost, and any branch can be restored from its tag.
+
 # Wave 1 — Building blocks
 
 ```meta
 id: 1
-gate: This plan's PR merged to main (adds docs/codex-waves/ and its contracts).
+gate: This plan's PR merged to main (adds docs/codex-waves/ and its contracts), and the confirmed cleanup (C0) done, including integration promoted to main.
 note: Leaf modules only. No story in this wave edits App.tsx, app.css or any existing shell file, so all six run in parallel.
 ```
 
@@ -778,6 +798,20 @@ issue: 624
 Outline: Slice 6 regression column of the roadmap.
 
 # Claude track
+
+## C0 — Repository cleanup before Wave 1
+
+```meta
+wave: 1
+gates: 1
+status: planned
+track: Claude
+summary: Archive-tag, close and delete stale PRs and branches per the confirmed inventory; promote integration to main.
+owns: docs/codex-waves/cleanup-inventory.md
+issue: 632
+```
+
+Waits for your confirmation of the proposed list in `docs/codex-waves/cleanup-inventory.md`.
 
 ## C1 — Shell decomposition and LaneWorkspace context
 

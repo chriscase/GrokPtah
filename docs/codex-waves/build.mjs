@@ -70,6 +70,7 @@ const waves = doc.sections
   .filter((s) => /^Wave \d+/.test(s.title))
   .map((s) => ({ ...s, id: Number(s.meta.id), name: s.title.replace(/^Wave \d+ — /, "") }));
 const claude = sec("Claude track").stories;
+const cleanup = sec("Cleanup");
 const REPO = plan.meta.repo;
 const BASE = plan.meta.base;
 
@@ -404,12 +405,18 @@ ${counts.map(([s, n]) => `<div><b>${n}</b><span>${esc(STATUS[s] ?? s)}</span></d
 <div class="scroll">${transitMap()}</div>
 <figcaption>Each coloured line is a track of related stories; each column is a wave, entered through its gate. Solid rings are ready prompts, dashed rings are mapped or planned, filled dots are merged. The dashed Claude line runs alongside; a diamond on a gate marks the Claude story that must merge before that wave starts. Select a station to jump to its story.</figcaption>
 </figure></div></section>
-<nav class="links" aria-label="Sections"><a href="#rules">House rules</a>${waves.map((w) => `<a href="#wave-${w.id}">Wave ${w.id}</a>`).join("")}<a href="#claude">Claude track</a><a href="#ownership">Ownership</a><a href="#defaults">Defaults</a></nav>
+<nav class="links" aria-label="Sections"><a href="#rules">House rules</a><a href="#cleanup">Wave 0</a>${waves.map((w) => `<a href="#wave-${w.id}">Wave ${w.id}</a>`).join("")}<a href="#claude">Claude track</a><a href="#ownership">Ownership</a><a href="#defaults">Defaults</a></nav>
 <section class="band rules" id="rules"><div class="wrap">
 <h2>House rules, included in every Copy</h2>
 <p class="muted">Copy puts these rules first, with the story's branch, issue and PR title filled in, then the story prompt. Codex needs nothing else.</p>
 <details><summary>Read the house rules</summary><div class="prompt">${md(rules.body)}</div></details>
 <h3>Sources</h3><div class="prompt">${md(plan.body)}</div>
+</div></section>
+<section class="band" id="cleanup"><div class="wrap">
+<h2>Wave 0 · Clean up stale PRs and branches</h2>
+<div class="gate"><strong>Before Gate 1.</strong> ${inline(cleanup.meta.gate ?? "")}</div>
+<div class="prompt">${md(cleanup.body)}</div>
+<p><a href="https://github.com/${REPO}/blob/claude/project-thread-t3nd81/docs/codex-waves/cleanup-inventory.md">Open the full inventory (every PR and branch)</a></p>
 </div></section>
 ${waves.map(waveSection).join("\n")}
 <section class="band claude" id="claude"><div class="wrap">
