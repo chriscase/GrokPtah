@@ -16,6 +16,8 @@ type WorkFilter = "all" | "active" | "attention" | "completed";
 export type WorkBoardProps = {
   items: DurableWorkItem[];
   selectedWorkId: string | null;
+  /** A new explicit Command Center handoff can reselect the same Work Item. */
+  revealRequest?: number;
   snapshot: RemoteWorkSnapshot | null;
   scope: LaneScope;
   busy?: boolean;
@@ -68,7 +70,7 @@ function isActive(state: DurableWorkItem["state"]): boolean {
   return ["leased", "running", "awaiting_input", "awaiting_approval", "review"].includes(state);
 }
 
-function needsAttention(state: DurableWorkItem["state"]): boolean {
+export function needsAttention(state: DurableWorkItem["state"]): boolean {
   return ["blocked", "awaiting_input", "awaiting_approval", "review", "failed"].includes(state);
 }
 
@@ -76,7 +78,7 @@ function isCompleted(state: DurableWorkItem["state"]): boolean {
   return state === "succeeded" || state === "cancelled";
 }
 
-function dateLabel(value: string): string {
+export function dateLabel(value: string): string {
   const timestamp = new Date(value).getTime();
   if (!Number.isFinite(timestamp)) return "Unknown time";
   return new Intl.DateTimeFormat(undefined, {
@@ -101,6 +103,7 @@ function attemptSummary(attempt: DurableWorkAttempt): string {
 export function WorkBoard({
   items,
   selectedWorkId,
+  revealRequest,
   snapshot,
   scope,
   busy = false,
@@ -126,7 +129,8 @@ export function WorkBoard({
   verifiedChange = null,
   onVerifiedChange,
 }: WorkBoardProps) {
-  const [filter, setFilter] = useState<WorkFilter>("all");
+  const [filterChoice, setFilterChoice] = useState<{ value: WorkFilter; request?: number }>({ value: "all" });
+  const filter = filterChoice.request === revealRequest ? filterChoice.value : "all";
   const [createOpen, setCreateOpen] = useState(false);
   const [createKind, setCreateKind] = useState("implementation");
   const [createObjective, setCreateObjective] = useState("");
@@ -374,7 +378,7 @@ export function WorkBoard({
             type="button"
             className={filter === value ? "is-active" : ""}
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => setFilterChoice({ value, request: revealRequest })}
           >
             {filterLabel(value)}
           </button>

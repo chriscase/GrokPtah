@@ -105,6 +105,31 @@ describe("WorkBoard", () => {
     expect(onOpenRun).toHaveBeenCalledWith("run-12345678");
   });
 
+  it("reveals an explicit Command Center selection even when the same ID was filtered out", async () => {
+    const user = userEvent.setup();
+    const board = (request: number) => (
+      <WorkBoard
+        items={[item]}
+        selectedWorkId={item.workId}
+        revealRequest={request}
+        snapshot={snapshot}
+        scope={scope}
+        onRefresh={vi.fn()}
+        onSelect={vi.fn()}
+      />
+    );
+    const { rerender } = render(board(0));
+    for (const request of [1, 2]) {
+      await user.click(screen.getByRole("button", { name: "Completed" }));
+      rerender(board(request - 1)); // Ordinary poll updates preserve the operator's filter.
+      expect(screen.getByText("Nothing matches this filter")).toBeInTheDocument();
+      rerender(board(request));
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("heading", { name: item.objective })).toBeInTheDocument();
+      expect(screen.getByText("Attempt history")).toBeInTheDocument();
+    }
+  });
+
   it("renders a recoverable empty state", () => {
     render(
       <WorkBoard

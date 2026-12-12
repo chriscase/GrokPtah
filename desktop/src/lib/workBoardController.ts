@@ -30,6 +30,8 @@ export interface WorkBoardPage {
 export type WorkDetailStatus = "current" | "loading" | "error";
 
 export interface WorkBoardView {
+  /** Identity of the projection, including runtime, even between poll effects. */
+  scopeKey: string;
   items: DurableWorkItem[];
   selectedWorkId: string | null;
   snapshot: RemoteWorkSnapshot | null;
@@ -67,7 +69,7 @@ function rank(kind: ListKind): number {
   return 1;
 }
 
-function emptyView(): WorkBoardView {
+function emptyView(): Omit<WorkBoardView, "scopeKey"> {
   return {
     items: [],
     selectedWorkId: null,
@@ -91,7 +93,7 @@ function emptyView(): WorkBoardView {
  * older is dropped when it lands.
  */
 export class WorkBoardController {
-  private view: WorkBoardView = emptyView();
+  private view = emptyView();
   private listGen = 0;
   private detailGen = 0;
   private scopeKey = "";
@@ -116,7 +118,7 @@ export class WorkBoardController {
   }
 
   snapshot(): WorkBoardView {
-    return { ...this.view, items: this.view.items.slice() };
+    return { ...this.view, scopeKey: this.scopeKey, items: this.view.items.slice() };
   }
 
   /** Drop list and detail responses that have not landed yet. */

@@ -1,9 +1,9 @@
 {
-  "commit": "3ccc729b1955c9cf074a3f487a7474b373009f8a",
-  "source": "https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/HANDOFF.md",
+  "commit": "36dba0ba636ccd3e78c1e70ad4451140fc59ac71",
+  "source": "https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/HANDOFF.md",
   "files": {
     "art/LICENSE-LUCIDE.txt": "668dcc52803480e0a026b31140a4cae668772663cd764e5991d252eef03f98db",
-    "art/README.md": "ccc47d04a4e7844cd00165511b92b2a342402933f787cd071ecb70b5ac1e0726",
+    "art/README.md": "da7856ba170203c2eb9ca4376b954a7a8fe5eb66342ac767027e2c3b7f534a57",
     "art/canvas/contextdesk.js": "9057f5e399bce1dd56d391ae9d9167fe1ecd00f34e862786338c80bead1a1a64",
     "art/canvas/grokptah.js": "6454f9a3497466bd53288560204e53cb1cb4be09ba7be3077a1b01a59cebd14f",
     "art/illustrations/card-layers-light.svg": "f67315a34267020a8d8c2b3ba5a82c5fc3cf3991eb6a0dff44c6fa6ea44453d3",
@@ -39,6 +39,10 @@
     "art/signatures/quill.svg": "242150772aa51c50fb8e937c18c8728e1c4955061a51e2ec3f54be2acae8f1c8",
     "art/signatures/vega-light.svg": "9ef28f2963c023c2ecbfc9c417ebe2aabdff7bcb261bc2bfddd6a14d6f20f5d0",
     "art/signatures/vega.svg": "bcf6aa83962abc90cff02ee758c29eebd1a728b0ba13f171fcabab47b4dc5d57",
+    "contracts/README.md": "d9d48eb975e6318e987abf17a9290da633f814f6fbaed55693a0b32bf6e0d26e",
+    "contracts/discovery.test.mjs": "09873c777d9dc8c33af84839054346a12103d631def61e719a35697baece4849",
+    "contracts/discovery.ts": "35e93b93c9eb46fb26a7c9745d3d30d9c7e95faeb97777631265ce715fd12879",
+    "contracts/examples.json": "ac42684eb263610d38bbd2ad252f1c48f9fb31ac2a5c8ba96939df22e55c9edf",
     "design/TOKENS.md": "04d49920b981717f9de37eacd63e61f978184cf27a4176eb4673a4427294e07b",
     "design/tokens.json": "ed312f8b935dd3f59781e3646df0bcd4358c1613e33828b23c94a255a8466719",
     "design/tokens.test.mjs": "5561aa9021eb322810a79da1428631bd565e10128e7f954421d79d8756632d36",
@@ -94,9 +98,9 @@
     "references/light/tools.webp": "dcecc3ff62a0b1afc03d5ec68708cc0bd7347685b39c01749246eb4c858eb556",
     "references/light/watch.webp": "123e00ceb40bbea7b5105f0831d01c8a093883598d66c18067a1def19d3d9566",
     "scripts/tokens.mjs": "ffc9c4e2b9460a5dea7842e221f95b21e02ecea936b59f84caeb9479a71d1871",
-    "specs/grokptah.md": "15883b2224b4decc7aa28c6ac55b961b1a55db0e3d1c9a355dcbacad7b324816",
-    "specs/mobile.md": "7dadec11cf1faab2b9bef0e92d4c5e712ba5e1ceac25c90f4e46091797d65fc8",
+    "specs/grokptah.md": "024e07947b425152a8b6f99e56a2ba77f48af1b490ea0dc94001ff178b1f9c7b",
+    "specs/mobile.md": "1158b019b915fbb53d8983691b95971a6bbd447ae28d461ced50c513f3a0874a",
     "references/screens.json": "f705e519db98999eeecc98399f9a14fc9fb132dd5213851430409189cb16ff57",
-    "references/README.md": "256992977f992c983a90a849c3e6704749f3fb9c4c56dcef3499c397e96a7cee"
+    "references/README.md": "c6f9c3d58f70d62686d3abb7efc5a8ea74470bb151218370b5cdcead968c3bd5"
   }
 }

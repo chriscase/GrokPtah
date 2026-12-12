@@ -2,15 +2,15 @@
 
 Use each heading as the Storybook hash, such as `#command`. Select a preview to inspect its initial state. Follow the linked components for keyboard behavior and alternate states. [The GrokPtah implementation plan](../plan/04-grokptah.md) maps E4 story numbers to service changes, existing code and acceptance tests. [Mobile handoffs](mobile.md) reference the same sample run.
 
-**Desktop frame.** [PtahShell](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/PtahShell.tsx) and [its stylesheet](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/ptah.css) use a 222 px navigation column, a 62 px header and separately scrolling navigation and content. At viewport widths from 760 to 1119 px, default to a 68 px icon rail with an expand action. Below 760 px open navigation as a 244 px drawer. At 540 px or less omit the host breadcrumb. Mark Agents for the builder, Tasks & queues for a run and Projects for a build. Label Service home as Infrastructure in navigation. Search with Ctrl/Cmd+K, open the first match with Enter and dismiss with Escape. The cross-product shortcuts and story controls belong to the review environment. GrokPtah must work independently.
+**Desktop frame.** [PtahShell](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/PtahShell.tsx) and [its stylesheet](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/ptah.css) use a 222 px navigation column, a 62 px header and separately scrolling navigation and content. At viewport widths from 760 to 1119 px, default to a 68 px icon rail with an expand action. Below 760 px open navigation as a 244 px drawer. At 540 px or less omit the host breadcrumb. Mark Agents for the builder, Tasks & queues for a run and Projects for a build. Label Service home as Infrastructure in navigation. Search with Ctrl/Cmd+K, open the first match with Enter and dismiss with Escape. The cross-product shortcuts and story controls belong to the review environment. GrokPtah must work independently.
 
-**Layout conventions.** Apply [shared shell rules](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/shell.css), [tokens](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/tokens.css) and [dialog behavior](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/ui.tsx). Center content within 1440 px, with horizontal padding clamped between 18 and 48 px at 3vw. Use Inter for interface text and JetBrains Mono for commands and IDs. Keep status labels legible in both themes. Panels use a 1 px border and 14 px radius. Dialogs cap at 492 px wide and 88dvh tall with at least 16 px side margins. Width thresholds below refer to the **content container**, inclusive, after the navigation rail takes its space.
+**Layout conventions.** Apply [shared shell rules](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/shell.css), [tokens](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/tokens.css) and [dialog behavior](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/ui.tsx). Center content within 1440 px, with horizontal padding clamped between 18 and 48 px at 3vw. Use Inter for interface text and JetBrains Mono for commands and IDs. Keep status labels legible in both themes. Panels use a 1 px border and 14 px radius. Dialogs cap at 492 px wide and 88dvh tall with at least 16 px side margins. Width thresholds below refer to the **content container**, inclusive, after the navigation rail takes its space.
 
-**State contract.** [Agents.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Agents.tsx) and [Operations.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) share in-memory examples within a browser document. Reload restores the seed data. The service must own durable Agent identities, Lane contexts, Work objectives, bounded Run attempts and approvals. Subscribe by host and stable ID. Reconnecting restores observations without starting work. A missing, disconnected or unauthorized host must disable affected actions and explain recovery. Reset demo is solely a review control.
+**State contract.** [Agents.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Agents.tsx) and [Operations.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) share in-memory examples within a browser document. Reload restores the seed data. The service must own durable Agent identities, Lane contexts, Work objectives, bounded Run attempts and approvals. Subscribe by host and stable ID. Reconnecting restores observations without starting work. A missing, disconnected or unauthorized host must disable affected actions and explain recovery. Reset demo is solely a review control.
 
 ## command
 
-**Command Center** · [CommandCenter.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/CommandCenter.tsx) · [command.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/command.css) · E4-01 · E4-10
+**Command Center** · [CommandCenter.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/CommandCenter.tsx) · [command.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/command.css) · E4-01 · E4-10
 
 [![Command Center with a task prompt, one decision, four agents and recent work](../references/dark/command.webp)](../references/dark/command.webp)
 
@@ -20,7 +20,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## builder
 
-**Agent builder** · [Builder.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Builder.tsx) · [builder.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/builder.css) · E4-03 · E4-06 · E4-12
+**Agent builder** · [Builder.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Builder.tsx) · [builder.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/builder.css) · E4-03 · E4-06 · E4-12
 
 [![Agent builder with a natural-language objective and editable proposal](../references/dark/builder.webp)](../references/dark/builder.webp)
 
@@ -30,7 +30,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## conversations
 
-**Conversations** · [Operations.tsx · Conversations](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-05
+**Conversations** · [Operations.tsx · Conversations](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-05
 
 [![Conversation list and Checkout recovery plan with three steps](../references/dark/conversations.webp)](../references/dark/conversations.webp)
 
@@ -40,7 +40,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## queue
 
-**Tasks & queues** · [Operations.tsx · Queue](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-10
+**Tasks & queues** · [Operations.tsx · Queue](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-10
 
 [![Work queue split into Waiting, In progress, Needs input and Closed](../references/dark/queue.webp)](../references/dark/queue.webp)
 
@@ -50,7 +50,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## routines
 
-**Automations** · [Operations.tsx · Routines](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-11
+**Automations** · [Operations.tsx · Routines](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-11
 
 [![UTC daily schedule with agent names, hourly marks and enabled or paused states](../references/dark/routines.webp)](../references/dark/routines.webp)
 
@@ -60,7 +60,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## projects
 
-**Projects** · [Operations.tsx · Projects](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-13 · E4-14
+**Projects** · [Operations.tsx · Projects](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-13 · E4-14
 
 [![Three projects above a file and agent list and a numbered source preview](../references/dark/projects.webp)](../references/dark/projects.webp)
 
@@ -70,7 +70,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## knowledge
 
-**Knowledge** · [Operations.tsx · Knowledge](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-09
+**Knowledge** · [Operations.tsx · Knowledge](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-09
 
 [![Scoped facts with provenance and a panel explaining which agents can read them](../references/dark/knowledge.webp)](../references/dark/knowledge.webp)
 
@@ -80,7 +80,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## tools
 
-**Skills & tools** · [Operations.tsx · Tools](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-08
+**Skills & tools** · [Operations.tsx · Tools](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-08
 
 [![Searchable tool and skill cards grouped by origin with availability indicators](../references/dark/tools.webp)](../references/dark/tools.webp)
 
@@ -90,7 +90,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## approvals
 
-**Approvals** · [Operations.tsx · Approvals](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-06 · E5-11
+**Approvals** · [Operations.tsx · Approvals](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-06 · E5-11
 
 [![Approval request with an exact command, host, limits and decision actions](../references/dark/approvals.webp)](../references/dark/approvals.webp)
 
@@ -100,7 +100,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## costs
 
-**Activity & costs** · [Operations.tsx · Costs](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/operations.css) · E4-03 · E4-07
+**Activity & costs** · [Operations.tsx · Costs](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [operations.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/operations.css) · E4-03 · E4-07
 
 [![Estimated API spend, stacked token activity and a per-run breakdown](../references/dark/costs.webp)](../references/dark/costs.webp)
 
@@ -110,7 +110,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## agents
 
-**Agents** · [Agents.tsx · Roster](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/agents.css) · E4-01 · E4-04
+**Agents** · [Agents.tsx · Roster](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/agents.css) · E4-01 · E4-04
 
 [![Agent roster with host capacity, activity history, cadence and current state](../references/dark/agents.webp)](../references/dark/agents.webp)
 
@@ -120,7 +120,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## run
 
-**Run #184** · [Agents.tsx · Run](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/agents.css) · E4-01 · E4-06
+**Run #184** · [Agents.tsx · Run](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/agents.css) · E4-01 · E4-06
 
 [![Atlas run timeline paused for one checkout test with host and budget context](../references/dark/run.webp)](../references/dark/run.webp)
 
@@ -130,7 +130,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## build
 
-**Build session** · [Agents.tsx · Build](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/agents.css) · E4-13 · E4-14 · E4-15
+**Build session** · [Agents.tsx · Build](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/agents.css) · E4-13 · E4-14 · E4-15
 
 [![Checkout regression test conversation alongside the isolated patch inspector](../references/dark/build.webp)](../references/dark/build.webp)
 
@@ -140,7 +140,7 @@ Use each heading as the Storybook hash, such as `#command`. Select a preview to 
 
 ## service
 
-**Service home** · [Agents.tsx · Service](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/agents.css) · E4-02 · E5-02
+**Service home** · [Agents.tsx · Service](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Agents.tsx) · [agents.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/agents.css) · E4-02 · E5-02
 
 [![Private service overview with paired clients, runtime details and allowed workspaces](../references/dark/service.webp)](../references/dark/service.webp)
 

@@ -1,16 +1,16 @@
 # Mobile companion screen specifications
 
-One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each heading as a Storybook hash, such as `#mobile`. These are browser simulations. [The mobile implementation plan](../plan/05-mobile.md) maps E5 story numbers to native client work, host prerequisites and rollout checks. [The browser scenarios](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/tests/mobile.mjs) cover pairing, private use and delegation. [GrokPtah desktop](grokptah.md) shows the receiving queue and approval record.
+One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each heading as a Storybook hash, such as `#mobile`. These are browser simulations. [The mobile implementation plan](../plan/05-mobile.md) maps E5 story numbers to native client work, host prerequisites and rollout checks. [The browser scenarios](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/tests/mobile.mjs) cover pairing, private use and delegation. [GrokPtah desktop](grokptah.md) shows the receiving queue and approval record.
 
-**Review frame.** [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) renders a reviewer list up to 336 px wide beside a 414 × 866 px handset. Above 840 px scale the handset from 65% to 100% to fit the available height with 48 px of clearance. At 840 px and below hide the reviewer list, bezel and imitation system bar. Use full available height and width up to 520 px. The Stories exit and desktop links are review controls.
+**Review frame.** [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) renders a reviewer list up to 336 px wide beside a 414 × 866 px handset. Above 840 px scale the handset from 65% to 100% to fit the available height with 48 px of clearance. At 840 px and below hide the reviewer list, bezel and imitation system bar. Use full available height and width up to 520 px. The Stories exit and desktop links are review controls.
 
-**Handset layout.** Follow [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) and [theme tokens](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/tokens.css). Keep a 56 px minimum header and 72 px minimum bottom navigation outside the scrolling content. Respect safe areas. Use 21 px side padding, 27 px screen titles, 15 px body and 48 px primary actions. At 359 px and below reduce side padding to 14 px and tighten tab and segment labels. The five destinations are Home, Ask, Agents, Inbox and Spaces. Use full-width bottom sheets with 24 px top corners, a 44 px close target, independent scrolling and an inert background. Dismiss with close, backdrop or Escape. In React Native, support system Back, restore accessibility focus and keep the focused field and action reachable above the keyboard. Check 320, 390 and 430 px widths with enlarged text.
+**Handset layout.** Follow [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) and [theme tokens](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/tokens.css). Keep a 56 px minimum header and 72 px minimum bottom navigation outside the scrolling content. Respect safe areas. Use 21 px side padding, 27 px screen titles, 15 px body and 48 px primary actions. At 359 px and below reduce side padding to 14 px and tighten tab and segment labels. The five destinations are Home, Ask, Agents, Inbox and Spaces. Use full-width bottom sheets with 24 px top corners, a 44 px close target, independent scrolling and an inert background. Dismiss with close, backdrop or Escape. In React Native, support system Back, restore accessibility focus and keep the focused field and action reachable above the keyboard. Check 320, 390 and 430 px widths with enlarged text.
 
-**Scope contract.** [MobileTools.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) holds selected space, device, mode and records in memory until reload. Device status toggles a cached-only example and blocks submissions while offline. Resolve the active space and grants before rendering any native route, including a notification or restored navigation stack. An unavailable destination must show “Outside this scope” with actions to switch or pair. Keep grants separate per product, host and workspace. The model keys, connectors and running processes stay on their respective hosts.
+**Scope contract.** [MobileTools.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) holds selected space, device, mode and records in memory until reload. Device status toggles a cached-only example and blocks submissions while offline. Resolve the active space and grants before rendering any native route, including a notification or restored navigation stack. An unavailable destination must show “Outside this scope” with actions to switch or pair. Keep grants separate per product, host and workspace. The model keys, connectors and running processes stay on their respective hosts.
 
 ## mobile
 
-**Companion** · [Mobile.tsx · PhoneHome](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [MobileTools.tsx · MorningBrief](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-01 · E5-07
+**Companion** · [Mobile.tsx · PhoneHome](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [MobileTools.tsx · MorningBrief](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-01 · E5-07
 
 [![Home with a morning brief, question field, pending Atlas decision and recent work](../references/dark/mobile.webp)](../references/dark/mobile.webp)
 
@@ -20,7 +20,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## answer
 
-**Cited answer** · [Mobile.tsx · Answer](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-05
+**Cited answer** · [Mobile.tsx · Answer](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-05
 
 [![GitHub Copilot access instructions with two numbered Confluence sources](../references/dark/answer.webp)](../references/dark/answer.webp)
 
@@ -30,7 +30,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## alert
 
-**Incident brief** · [Mobile.tsx · Brief](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-08
+**Incident brief** · [Mobile.tsx · Brief](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-08
 
 [![Frozen incident brief with a full payments pool and two timestamped trace events](../references/dark/alert.webp)](../references/dark/alert.webp)
 
@@ -40,7 +40,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## watch
 
-**Remote progress** · [Mobile.tsx · Agent](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [MobileTools.tsx · AgentHome](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-06 · E5-11
+**Remote progress** · [Mobile.tsx · Agent](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [MobileTools.tsx · AgentHome](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-06 · E5-11
 
 [![Atlas activity with two completed steps, proposed regression test and review action](../references/dark/watch.webp)](../references/dark/watch.webp)
 
@@ -50,7 +50,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## approval
 
-**One-time approval** · [Mobile.tsx · Approval](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-11 · E5-12
+**One-time approval** · [Mobile.tsx · Approval](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-11 · E5-12
 
 [![Exact checkout test command with isolated worktree, restrictions and decision actions](../references/dark/approval.webp)](../references/dark/approval.webp)
 
@@ -60,7 +60,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## inbox
 
-**Inbox** · [MobileTools.tsx · PhoneInbox](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-07
+**Inbox** · [MobileTools.tsx · PhoneInbox](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-07
 
 [![Engineering inbox with filters, the checkout test request and incident handoff](../references/dark/inbox.webp)](../references/dark/inbox.webp)
 
@@ -70,7 +70,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## pocket
 
-**Mobile spaces** · [MobileTools.tsx · Spaces and DeviceSelector](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-04
+**Mobile spaces** · [MobileTools.tsx · Spaces and DeviceSelector](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-04
 
 [![Spaces with Engineering and Personal choices, paired hosts and available capabilities](../references/dark/pocket.webp)](../references/dark/pocket.webp)
 
@@ -80,7 +80,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## pair
 
-**Pair a device** · [MobileTools.tsx · Pair](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-02 · E5-03
+**Pair a device** · [MobileTools.tsx · Pair](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-02 · E5-03
 
 [![Sample invitation with a host picker, product choices and QR or manual entry](../references/dark/pair.webp)](../references/dark/pair.webp)
 
@@ -90,7 +90,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## capture
 
-**Capture** · [MobileTools.tsx · Capture](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-09
+**Capture** · [MobileTools.tsx · Capture](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [Mobile.tsx](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Mobile.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-09
 
 [![Quick capture with voice, photo and link choices and a sample voice waveform](../references/dark/capture.webp)](../references/dark/capture.webp)
 
@@ -100,7 +100,7 @@ One proposed phone app can connect to ContextDesk, GrokPtah or both. Use each he
 
 ## assign
 
-**Assign a task** · [MobileTools.tsx · Assign](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/MobileTools.tsx) · [Operations.tsx · useEnqueue](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/Operations.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook/src/styles/mobile.css) · E5-10
+**Assign a task** · [MobileTools.tsx · Assign](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/MobileTools.tsx) · [Operations.tsx · useEnqueue](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/Operations.tsx) · [mobile.css](https://github.com/chriscase/ContextDesk/blob/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook/src/styles/mobile.css) · E5-10
 
 [![Delegation draft showing the agent, optional excerpt and read-only run limits](../references/dark/assign.webp)](../references/dark/assign.webp)
 

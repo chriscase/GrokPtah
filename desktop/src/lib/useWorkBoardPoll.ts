@@ -43,6 +43,7 @@ export function useWorkBoardPoll(options: {
   const routinesRef = useRef(options.onRoutines);
   routinesRef.current = options.onRoutines;
   const scopeKey = workBoardScopeKey(options.scope);
+  const routinesEnabled = options.enabled && Boolean(options.onRoutines);
 
   useEffect(() => {
     board.setListener(setView);
@@ -55,7 +56,6 @@ export function useWorkBoardPoll(options: {
       return;
     }
     void board.observe(scopeRef.current);
-    routinesRef.current?.();
     const timer = window.setInterval(() => {
       void board.observe(scopeRef.current);
       routinesRef.current?.();
@@ -65,6 +65,12 @@ export function useWorkBoardPoll(options: {
       board.invalidate();
     };
   }, [board, options.enabled, scopeKey, options.scope.remoteConnected, options.scope.remoteLanePresent]);
+
+  // Entering Work from Command Center keeps the list poll running. Start the
+  // routine read immediately without invalidating that poll or its selection.
+  useEffect(() => {
+    if (routinesEnabled) routinesRef.current?.();
+  }, [routinesEnabled, scopeKey, options.scope.remoteConnected, options.scope.remoteLanePresent]);
 
   const restart = useCallback(() => board.restart(scopeRef.current), [board]);
   const loadMore = useCallback(() => board.loadMore(scopeRef.current), [board]);

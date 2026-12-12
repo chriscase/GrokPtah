@@ -1,0 +1,23 @@
+[
+  {
+    "version": 1,
+    "product": "contextdesk",
+    "origin": "https://notes.example",
+    "installation": "personal_1",
+    "clients": {
+      "desktop": { "answers.read": 1 },
+      "web": { "answers.read": 1 },
+      "mobile": { "answers.read": 1 }
+    }
+  },
+  {
+    "version": 1,
+    "product": "grokptah",
+    "origin": "https://agents.example",
+    "installation": "personal_1",
+    "clients": {
+      "desktop": { "runs.read": 1 },
+      "mobile": { "runs.read": 1 }
+    }
+  }
+]

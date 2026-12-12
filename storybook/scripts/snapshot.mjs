@@ -56,6 +56,7 @@ if (action === '--check') {
     if (
       wanted.has(name) ||
       name.startsWith('design/') ||
+      name.startsWith('contracts/') ||
       name === 'scripts/tokens.mjs' ||
       /^plan\/(01|04|05)-.+\.md$/.test(name) ||
       (name.startsWith('art/') && name !== 'art/extract.mjs') ||

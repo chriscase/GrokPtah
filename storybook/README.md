@@ -2,6 +2,8 @@
 
 Start with [the 24-screen index](references/README.md) for full-size dark and light images, layout and interaction specifications, and acceptance criteria. The [Command Center](specs/grokptah.md#command) is a proposed entry into the existing Lane experience. The reference images use synthetic data. The real desktop keeps its existing startup behavior and offers the new view from the Lanes sidebar.
 
+See [the first desktop implementation](implementation/README.md) for the Lanes entry point, current component captures, verification and remaining work.
+
 [![GrokPtah Command Center design target](references/dark/command.webp)](specs/grokptah.md#command)
 
 | Work | Implementation guide | GitHub |
@@ -22,13 +24,15 @@ Read the [Phase 2 review](../docs/ux-design/phase-2/README.md), [implementation 
 | `#knowledge`, `#tools`, `#service` | Allowed sources, tool authority, authenticated service connection | An excluded source stays absent. A read permission cannot create a write. Reconnection resumes observation without a new Run. |
 | `#pair`, `#watch`, `#approval`, `#assign` | Independently paired companion and service-specific grants | Preserve the read-only SDK boundary. Require new per-device privileges, online revalidation and idempotent receipts before enabling real changes. |
 
+Read the [offline discovery proposal](contracts/README.md) before connecting either product to the companion. Exercise the shared fixtures in this checkout. A matching service identity still requires separate enrollment and authorization.
+
 ## Visual and production checks
 
 The teal family uses the resolved light and dark values from [tokens.json](design/tokens.json) under `.studio-ptah`. Use `--studio-accent` for emphasized text. The prototype's bright primary uses a 115° gradient from `#75ebd5` to `#50d4cd` with `#0a302e` lettering. Use the matching on-primary role for a solid primary. Never infer job health from the decorative orbit. Use live text and icons to convey state.
 
 Inspect the [artwork sheet](art/index.html) locally with the folder intact. It includes both product marks, five agent signatures, illustrations and two deterministic renderers. Keep artwork paths and licenses together. The export and regeneration instructions in [art/README.md](art/README.md) use the upstream Storybook checkout.
 
-To review the interactive example, open the [pinned ContextDesk Storybook source](https://github.com/chriscase/ContextDesk/tree/3ccc729b1955c9cf074a3f487a7474b373009f8a/storybook) and follow its build instructions. Select **GrokPtah** or open `dist/GrokPtah.html`. This checkout has the local engineering references even when offline. No runtime or build dependency on ContextDesk is introduced.
+To review the interactive example, open the [pinned ContextDesk Storybook source](https://github.com/chriscase/ContextDesk/tree/36dba0ba636ccd3e78c1e70ad4451140fc59ac71/storybook) and follow its build instructions. Select **GrokPtah** or open `dist/GrokPtah.html`. This checkout has the local engineering references even when offline. No runtime or build dependency on ContextDesk is introduced.
 
 Check this repository from its root with Node 22.12+ or Node 24.
 
@@ -36,6 +40,7 @@ Check this repository from its root with Node 22.12+ or Node 24.
 node storybook/scripts/snapshot.mjs --check
 node storybook/scripts/tokens.mjs --check
 node --test storybook/design/tokens.test.mjs
+node --experimental-strip-types --test storybook/contracts/discovery.test.mjs
 ```
 
 For a refresh, review the new upstream diff first. The following command copies the design files from a local Git revision, records checksums and rewrites prototype links to that commit. Keep the revision in the interactive source link above current. Check for obsolete files in the diff and compare existing product behavior before adopting any new token values.

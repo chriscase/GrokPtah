@@ -1,0 +1,214 @@
+.command-home {
+  --inset: clamp(18px, 4vw, 34px);
+  margin: auto;
+  padding: 0;
+  width: min(950px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius-dialog);
+  color: var(--studio-text);
+  background: var(--studio-bg);
+  box-shadow: var(--studio-shadow);
+  font: var(--studio-type-body);
+  font-size: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.command-home::backdrop {
+  background: rgb(4 10 18 / 74%);
+}
+.command-home.command-fallback {
+  position: fixed;
+  display: block;
+  inset: 0;
+  height: fit-content;
+  z-index: 88;
+  box-shadow: 0 0 0 100vmax rgb(4 10 18 / 74%);
+}
+.command-home.command-fallback::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+.command-home :is(h1, h2, p) {
+  margin: 0;
+}
+.command-home p,
+.command-home small {
+  color: var(--studio-muted);
+}
+.command-home small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.command-home button {
+  min-height: var(--studio-target);
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-border);
+  color: var(--studio-text);
+  font-size: 13px;
+  padding: 7px 13px;
+  transition: background-color var(--studio-motion);
+}
+.command-home button:hover:enabled {
+  border-color: var(--studio-accent);
+  background: var(--studio-hover);
+}
+.command-home button:focus-visible {
+  outline: var(--studio-focus-width) solid var(--studio-focus);
+  outline-offset: var(--studio-focus-offset);
+}
+.command-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--inset);
+  background: radial-gradient(ellipse at 86% 45%, var(--studio-soft), transparent 55%), var(--studio-sidebar);
+  border-bottom: 1px solid var(--studio-border);
+}
+.command-orbit {
+  position: absolute;
+  right: 1%;
+  top: 0;
+  height: 100%;
+  width: 46%;
+  z-index: -1;
+}
+.command-home .command-close {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  font-size: 22px;
+  line-height: 1;
+  width: var(--studio-target);
+  padding: 0;
+  color: var(--studio-muted);
+  border-radius: 50%;
+}
+.command-home .command-eyebrow {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .14em;
+  color: var(--studio-accent);
+  text-transform: uppercase;
+}
+.command-home h1 {
+  font-size: clamp(26px, 4vw, 34px);
+  letter-spacing: -.04em;
+  line-height: 1.25;
+  margin: 10px 0 6px;
+}
+.command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 22px;
+}
+.command-actions button:first-child {
+  color: var(--studio-on-primary);
+  background: var(--studio-primary);
+  border-color: transparent;
+}
+.command-actions button:first-child:hover:enabled {
+  background: var(--studio-primary);
+}
+.command-home section {
+  padding: 22px var(--inset) 0;
+}
+.command-home section:last-child {
+  padding-bottom: var(--inset);
+}
+.command-home header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+.command-home h2 {
+  font-size: 17px;
+  letter-spacing: -.02em;
+}
+.command-home header p {
+  font-size: 13px;
+}
+.command-home header button {
+  flex-shrink: 0;
+  color: var(--studio-accent);
+}
+.command-home .command-item,
+.command-home .command-notice {
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-border);
+  padding: 13px 16px;
+  margin-bottom: 8px;
+  border-radius: var(--studio-radius-md);
+}
+.command-home .command-item {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 148px minmax(0, 1fr) auto;
+  text-align: left;
+  align-items: center;
+  gap: 14px;
+  border-left: 3px solid var(--studio-amber);
+}
+.command-item:disabled {
+  opacity: 1;
+}
+.command-state {
+  color: var(--studio-muted);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.command-state::before {
+  content: "";
+  display: inline-block;
+  vertical-align: .1em;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background-color: currentColor;
+  border-radius: 50%;
+}
+.command-home button[data-running="true"] .command-state {
+  color: var(--studio-green);
+}
+.command-home button[data-attention="true"] .command-state,
+.command-item .command-state {
+  color: var(--studio-amber);
+}
+.command-lanes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+}
+.command-lanes button {
+  padding: 15px;
+  text-align: left;
+}
+.command-lanes button[aria-current] {
+  border-color: var(--studio-accent);
+  background: var(--studio-soft);
+}
+.command-lanes strong {
+  display: block;
+  font-size: 15px;
+  margin-top: 10px;
+}
+@media (max-width: 810px) {
+  .command-orbit { opacity: .45 }
+}
+@media (max-width: 660px) {
+  .command-orbit { display: none }
+  .command-home .command-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .command-item .command-state { grid-column: 1 / -1 }
+}
