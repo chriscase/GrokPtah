@@ -28,6 +28,31 @@ Choose **Build an agent**. Try **Daily brief**, **Code review** or **Custom**. P
 | --- | --- |
 | [![Daily brief with an existing Lane](agent-builder.png)](agent-builder.png) | [![Disabled code review proposal](review-compact.png)](review-compact.png) |
 
+## Import a reviewed summary
+
+In [ContextDesk War Room](https://github.com/chriscase/ContextDesk/blob/integrate/design-studio/storybook/implementation/README.md#pass-a-question-to-grokptah), an authorized case operator manually authors and approves a local summary. Try the [synthetic JSON](../../desktop/scripts/fixtures/reviewed-evidence.json) without connecting to either service.
+
+1. Choose **Build an agent → Import JSON**. Read the preview before **Use as draft** replaces the current draft. Treat all evidence as unverified. An alias or request ID proves neither authorship nor permission to access the original case.
+2. Choose a fresh Build Lane, name the agent and enter your own instructions. Select proposed reads again. The question, observation, uncertainty and expected check stay separate from instructions.
+3. **Check a sample request** compares one hypothetical action, duration and token count against this draft. It makes no model or tool calls. A passing example confers no authority.
+4. **Review proposal** shows a disabled document. With evidence the proposal uses version 2, which embeds the unsigned version 1 summary. Plain proposals use version 1. Both are limited to 16 KiB. Reopening either requires new Lane selection. Evidence-bearing imports clear the requested reads too.
+
+| Unverified context | Local limits check |
+| --- | --- |
+| [![Imported case summary](evidence.png)](evidence.png) | [![Sample over token limit](limits-compact.png)](limits-compact.png) |
+
+## Review an isolated change
+
+Open **Work → Verified change** on a local Build Lane. Enter a concrete objective and one allowed relative path per line. Review readiness before starting a supervised attempt. For an existing assignment, select the exact Work item and refresh its status. Inspect the changed paths, required checks, source revision, candidate digest and approval. The [patch viewer](../../desktop/src/components/ChangeDiff.tsx) is also available for supported Run evidence. Choose a file, switch between split and unified lines or expand the review. Escape returns focus.
+
+An incomplete patch blocks Apply. A different selection withdraws the current decision. Apply and Discard each recheck the candidate and submit the reviewed Work revision and digest through the existing local service. Discard has its own confirmation. The separate coding worktree controls expose a digest only. They cannot reconstruct a patch from it.
+
+| Split review | Unified review |
+| --- | --- |
+| [![Split patch](patch-split.png)](patch-split.png) | [![Unified patch](patch-unified.png)](patch-unified.png) |
+
+[Embedded review](patch-panel.png) · [Assignment tests](../../desktop/src/components/VerifiedChangeAssignment.test.tsx) · [IPC contract tests](../../desktop/src/lib/verifiedChangeRevision.test.ts)
+
 ## Check a model
 
 In **Settings → Models & usage**, inspect the selected model and endpoint, credential state, billing information and capability evidence. **Review qualification** explains the synthetic prompts and potential charges. Only confirm for a saved model on the intended route. No account is linked or provider tested by viewing this screen. No new subscription entitlement is assumed.
@@ -46,12 +71,12 @@ In **Settings → Models & usage**, inspect the selected model and endpoint, cre
 | E4-08, E4-09 | Existing tools and knowledge paths retain authority | New per-source grant management, knowledge review and revocation workflows |
 | E4-10, E4-11 | Scoped Work selection, [routine review](../../desktop/src/components/RoutineBoard.tsx) and [refresh checks](../../desktop/src/lib/useWorkRoutines.ts) | Multi-worker recovery proof, creating scheduled triggers and disconnected scheduler verification |
 | E4-12 | [Builder](../../desktop/src/components/AgentBuilder.tsx) and [draft validation](../../desktop/src/lib/agentProposal.ts) | Host validation, activation, pause, audit and rollback |
-| E4-13, E4-14, E4-15 | Existing Build and Git surfaces remain available from the workbench | Isolated diff and terminal redesign, linked evidence handoff and authenticated return receipt |
+| E4-13, E4-14, E4-15 | Split and unified diffs, digest and revision rechecks, existing Git and terminal surfaces, import of a manually reviewed unsigned summary | Live isolation and recovery proof, Lane-scoped terminal redesign, signed evidence and authenticated return receipts |
 
 ## Verification
 
 In `desktop/`, run `npm ci`, `npm run typecheck`, `npm test -- --maxWorkers=2` and `npm run build`. Run `node scripts/command-browser.mjs` with Playwright Chromium or a `CHROMIUM_PATH` override. Set `STUDIO_SCREENSHOT_DIR` to a private output directory to capture the full and compact dashboards, queues and proposals.
 
-The browser harness loads the built desktop bundle with a simulated Tauri bridge, rejects external requests, checks the exported JSON and watches for execution requests. Screenshots use synthetic records, including focused component fixtures for settings and routines. Native downloads, real credentials, a live service and provider billing require separate validation.
+The browser harness loads the built desktop bundle with a simulated Tauri bridge, rejects external requests, checks downloaded bytes, reopens the evidence-bearing proposal, checks that reads and Lane are cleared and watches for execution requests. Screenshots use synthetic records, including focused component fixtures for settings, patches and routines. Native downloads, real credentials, a live service and provider billing require separate validation.
 
 [Orbit](../../desktop/src/components/CommandOrbit.tsx) and [identity glyphs](../../desktop/src/components/AgentSignature.tsx) derive from the [approved artwork](../art/README.md). The orbit is decorative. Glyphs are keyed by agent identity, and status is always conveyed separately. The pinned [design snapshot](../README.md) can be checked offline.

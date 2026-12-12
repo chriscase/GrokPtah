@@ -192,6 +192,10 @@ describe("WorkBoard", () => {
         workId: "work-verified",
         workState: "awaiting_approval",
         candidateDigest: "sha256:candidate",
+        workRevision: 7,
+        sourceRevision: "abc123",
+        allowedFiles: ["src/ledger.rs"],
+        changedPaths: ["src/ledger.rs"],
         boundedDiff: "src/ledger.rs repaired",
         phases: {
           workerStopped: true,
@@ -212,12 +216,17 @@ describe("WorkBoard", () => {
         scope={scope}
         onRefresh={vi.fn()}
         onSelect={vi.fn()}
+        mutationsEnabled
         onVerifiedChange={onVerifiedChange}
       />,
     );
+    await user.click(screen.getByText("Verified change"));
     const prepare = screen.getByRole("button", { name: "Prepare" });
     expect(prepare).toBeDisabled();
     await user.type(screen.getByLabelText("Objective"), "Repair the balance pair");
+    expect(prepare).toBeDisabled();
+    await user.type(screen.getByLabelText("Allowed files"), "src/ledger.rs");
+    await user.type(screen.getByLabelText("Check profile"), "balance-regression");
     expect(prepare).toBeEnabled();
     await user.click(prepare);
     expect(onVerifiedChange).toHaveBeenCalledWith(
@@ -230,7 +239,7 @@ describe("WorkBoard", () => {
     await user.click(screen.getByRole("button", { name: "Apply exact candidate" }));
     expect(onVerifiedChange).toHaveBeenCalledWith(
       "apply",
-      expect.objectContaining({ workId: "work-verified", candidateDigest: "sha256:candidate" }),
+      expect.objectContaining({ workId: "work-verified", candidateDigest: "sha256:candidate", expectedRevision: 7 }),
     );
   });
 

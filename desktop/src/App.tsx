@@ -4442,8 +4442,12 @@ export default function App() {
                 if (!input.workId || !input.candidateDigest) {
                   throw new Error("Apply and discard need the exact candidate digest");
                 }
+                const revision = input.expectedRevision;
+                if (revision === undefined || !Number.isSafeInteger(revision) || revision < 0) {
+                  throw new Error("Refresh the Work revision before acting");
+                }
                 const call = action === "apply" ? api.verifiedChangeApply : api.verifiedChangeDiscard;
-                return call(sessionId, input.workId, input.candidateDigest);
+                return call(sessionId, input.workId, input.candidateDigest, revision);
               }
               const call = action === "start" ? api.verifiedChangeStart : api.verifiedChangePrepare;
               return call(

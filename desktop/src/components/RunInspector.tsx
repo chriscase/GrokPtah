@@ -20,6 +20,7 @@ import {
 } from "../lib/runOrigin";
 import { LaneScopeLine, type LaneScope } from "./LaneScopeLine";
 import { StateCard } from "./StateCard";
+import { ChangeDiff } from "./ChangeDiff";
 import { localUsage, publicUsage, RunUsage } from "./RunUsage";
 
 import { usePanelReveal, type PanelReveal } from "./usePanelReveal";
@@ -1233,7 +1234,16 @@ export function RunInspector({
                         <details className="run-review" open>
                           <summary>{reviewSummary(currentReview)}</summary>
                           {currentReview.fingerprint && <code className="op-run-id">Fingerprint {currentReview.fingerprint}</code>}
-                          <pre>{reviewDiffText(currentReview)}</pre>
+                          {currentReview.diff && currentReview.retentionVerification !== "worktree_missing" ? (
+                            <ChangeDiff
+                              key={currentReview.fingerprint}
+                              text={currentReview.diff}
+                              files={currentReview.changedFiles.map((file) => file.path)}
+                              truncated={currentReview.diffTruncated}
+                            />
+                          ) : (
+                            <pre>{reviewDiffText(currentReview)}</pre>
+                          )}
                         </details>
                       )}
                     </div>

@@ -166,17 +166,19 @@ export const api = {
       sessionId,
       workId,
     }),
-  verifiedChangeApply: (sessionId: string, workId: string, candidateDigest: string) =>
+  verifiedChangeApply: (sessionId: string, workId: string, candidateDigest: string, expectedRevision: number) =>
     invoke<import("./verifiedChange").VerifiedChangeView>("verified_change_apply", {
       sessionId,
       workId,
       candidateDigest,
+      expectedRevision,
     }),
-  verifiedChangeDiscard: (sessionId: string, workId: string, candidateDigest: string) =>
+  verifiedChangeDiscard: (sessionId: string, workId: string, candidateDigest: string, expectedRevision: number) =>
     invoke<import("./verifiedChange").VerifiedChangeView>("verified_change_discard", {
       sessionId,
       workId,
       candidateDigest,
+      expectedRevision,
     }),
   workCreate: (
     sessionId: string,

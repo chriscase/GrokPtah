@@ -9,7 +9,13 @@ import { chromium } from "playwright";
 import { build } from "vite";
 const shots = process.env.STUDIO_SCREENSHOT_DIR;
 const errors = [];
-const icon = await readFile(new URL("../public/grokptah-mark.svg", import.meta.url));
+const evidence = await readFile(
+  new URL("./fixtures/reviewed-evidence.json", import.meta.url),
+);
+
+const icon = await readFile(
+  new URL("../public/grokptah-mark.svg", import.meta.url),
+);
 const { output } = await build({ build: { write: false } });
 const browser = await chromium.launch({
   executablePath:
@@ -41,7 +47,8 @@ try {
       }
       const path = url.pathname === "/" ? "index.html" : url.pathname.slice(1),
         source = output.find((file) => file.fileName === path);
-      if (path === "grokptah-mark.svg") return route.fulfill({ body: icon, contentType: "image/svg+xml" });
+      if (path === "grokptah-mark.svg")
+        return route.fulfill({ body: icon, contentType: "image/svg+xml" });
       if (!source) {
         errors.push("Missing built asset " + path);
         return route.fulfill({ status: 404 });
@@ -54,7 +61,9 @@ try {
             ? "text/css"
             : path.endsWith(".svg")
               ? "image/svg+xml"
-              : path.endsWith(".woff2") ? "font/woff2" : "text/html",
+              : path.endsWith(".woff2")
+                ? "font/woff2"
+                : "text/html",
       });
     });
     await page.addInitScript((width) => {
@@ -306,6 +315,72 @@ try {
     const download = await pending;
     assert.equal(await readFile(await download.path(), "utf8"), value);
     await download.delete();
+    // Cross-product round trip with the exact unsigned War Room fixture.
+    // A previous proposal must never supply authority for imported text.
+    const importJson = async (buffer) => {
+      const chooser = page.waitForEvent("filechooser");
+      await command.getByRole("button", { name: "Import JSON" }).click();
+      await (
+        await chooser
+      ).setFiles({
+        name: "summary.json",
+        mimeType: "application/json",
+        buffer,
+      });
+      await command.getByRole("button", { name: "Use as draft" }).click();
+      assert.equal(await command.getByLabel("Build Lane").inputValue(), "");
+      assert.equal(
+        await command
+          .getByRole("checkbox", { name: "Read saved test results" })
+          .isChecked(),
+        false,
+      );
+      assert.equal(
+        await command
+          .getByRole("button", { name: /Review proposal/ })
+          .isDisabled(),
+        true,
+      );
+    };
+    await command.getByRole("button", { name: "Edit draft" }).click();
+    await importJson(evidence);
+    await command.getByText(/INC-248 · Unverified/).waitFor();
+    assert.equal(await command.getByLabel("Instructions").inputValue(), "");
+    await page.mouse.move(10, 10);
+    await capture(width === 1440 ? "evidence" : "evidence-compact");
+    await command.getByLabel("Agent name").fill("Scout");
+    await command
+      .getByLabel("Instructions")
+      .fill(
+        "Propose a regression test for checkout wait time. Cite the existing checks.",
+      );
+    await command.getByLabel("Build Lane").selectOption({ index: 1 });
+    await command
+      .getByRole("checkbox", { name: "Read saved test results" })
+      .check();
+    await command.getByLabel("Sample action").selectOption("shell");
+    await command.getByText(/Excluded by design/).waitFor();
+    await command.getByLabel("Sample action").selectOption("checks");
+    await command.getByLabel("Sample tokens").fill("8100");
+    await command.getByText(/Exceeds the proposed token/).waitFor();
+    await command.getByLabel("Sample tokens").scrollIntoViewIfNeeded();
+    await capture(width === 1440 ? "limits" : "limits-compact");
+    await command.getByRole("button", { name: /Review proposal/ }).click();
+    const proposal = await command.getByLabel("Proposal JSON").inputValue();
+    const parsed = JSON.parse(proposal);
+    assert.equal(parsed.enabled, false);
+    assert.equal(parsed.version, 2);
+    assert.deepEqual(parsed.evidence, JSON.parse(evidence));
+    assert.equal(parsed.requestedReads.length, 1);
+    assert.ok(!proposal.includes("/home/operator"));
+    const saving = page.waitForEvent("download");
+    await command.getByRole("button", { name: "Save JSON" }).click();
+    const saved = await saving;
+    const bytes = await readFile(await saved.path());
+    assert.equal(bytes.toString(), proposal);
+    await saved.delete();
+    await command.getByRole("button", { name: "Edit draft" }).click();
+    await importJson(bytes);
     const writes = await page.evaluate(() =>
       window.calls.filter(([cmd]) =>
         /session_prompt|work_approve|task_submit|run_retry|permission_respond|agent_set|agent_resume/.test(
@@ -321,5 +396,5 @@ try {
   await browser.close();
 }
 console.log(
-  "Command Center, Work and inactive proposal export passed at 1440 and 820 px.",
+  "Command Center, Work, inactive export and evidence round trip passed at 1440 and 820 px.",
 );
