@@ -1,0 +1,40 @@
+diff --git a/src/checkout.ts b/src/checkout.ts
+--- a/src/checkout.ts
++++ b/src/checkout.ts
+@@ -12,11 +12,18 @@ export async function checkout(order: Order) {
+   const trace = startTrace(order.id);
+-  const connection = await pool.acquire();
++  const connection = await pool.acquire({
++    timeoutMs: 250,
++  });
++
++  if (!connection) {
++    trace.record("pool_wait_timeout");
++    trace.finish();
++    return retryLater(order.id);
++  }
+   try {
+-    trace.record("payment_started");
+     const payment = await charge(connection, order);
+     return receipt(payment);
+   } finally {
+     connection.release();
+     trace.finish();
+   }
+ }
+diff --git a/tests/checkout.test.ts b/tests/checkout.test.ts
+--- a/tests/checkout.test.ts
++++ b/tests/checkout.test.ts
+@@ -27,3 +27,12 @@ describe("checkout", () => {
+     expect(payment).toBeDefined();
+   });
++
++  it("bounds the wait for a connection", async () => {
++    const pool = fullPool(40);
++    const response = await checkoutWith(pool, order);
++
++    expect(pool.timeoutMs).toBe(250);
++    expect(response).toEqual(retryLater(order.id));
++    expect(charge).not.toHaveBeenCalled();
++  });
+ });

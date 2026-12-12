@@ -32,6 +32,8 @@ export interface CommandHomeProps {
   onOpenPanel: (panel: "agents" | "work" | "tasks" | "routines", id?: string) => void;
   onUtility?: (destination: "browse" | "help" | "settings") => void;
   onRefresh?: () => void;
+  /** Browser previews supply their own controls instead of desktop preferences. */
+  previewControls?: React.ReactNode;
 }
 
 const icons = {
@@ -83,11 +85,11 @@ function State({ value }: { value: string }) {
 /** Read-only overview. All approvals and recovery remain with the owning panels. */
 export function CommandHome(props: CommandHomeProps) {
   const { tabs, activeId, archived, blockedId, queues, onClose, onStartChat, onOpenLane, onOpenPanel,
-    onUtility, work, scope, laneTitle, runtime, service, routines } = props;
+    onUtility, work, scope, laneTitle, runtime, service, routines, previewControls } = props;
   const [page, setPage] = useState<Page>("home");
   const builder = page === "builder";
   const [search, setSearch] = useState("");
-  const [launch, setLaunch] = useState(commandLaunchEnabled);
+  const [launch, setLaunch] = useState(() => !previewControls && commandLaunchEnabled());
   const [saveError, setSaveError] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -155,7 +157,7 @@ export function CommandHome(props: CommandHomeProps) {
 
   return (
     <dialog ref={dialog} role="dialog" aria-modal="true" aria-label="Command Center"
-      className="studio-ptah command-home" onCancel={onClose}
+      className="studio-ptah command-home" onCancel={previewControls ? (event) => event.preventDefault() : onClose}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -183,6 +185,7 @@ export function CommandHome(props: CommandHomeProps) {
       }}>
       <div className="command-bar">
         <span><b>GrokPtah</b> <i>/</i> {pages[page]}</span>
+        {previewControls || <>
         <button className="command-back" aria-label="Close Command Center" title="Back to workspace (Esc)" onClick={onClose}>
           Back to workspace <kbd>Esc</kbd>
         </button>
@@ -197,6 +200,7 @@ export function CommandHome(props: CommandHomeProps) {
             setSaveError(!saved);
           }} /> Open on launch
         </label>
+        </>}
       </div>
       <aside className="command-side">
         <div className="command-brand"><img alt="" width="33" height="33" src={mark} /><span>GrokPtah</span></div>
@@ -229,6 +233,7 @@ export function CommandHome(props: CommandHomeProps) {
           {saveError && <p role="alert">Launch preference could not be saved on this device.</p>}
           {builder ? (
             <AgentBuilder
+              previewOnly={Boolean(previewControls)}
               targets={proposalTargets(scope, tabs, archived, blockedId, laneTitle)}
               currentId={scope.sessionId}
               onBrowse={onUtility ? () => onUtility("browse") : undefined}
@@ -263,7 +268,7 @@ export function CommandHome(props: CommandHomeProps) {
               <kbd>{query ? "Enter ↵" : "Ctrl K"}</kbd>
             </div>
             <div className="command-actions">
-              <button onClick={onStartChat}><Icon name="lanes" />New local chat</button>
+              <button onClick={onStartChat}><Icon name="lanes" />{previewControls ? "Sample conversation" : "New local chat"}</button>
               <button onClick={() => onOpenPanel("agents")}><Icon name="agents" />Agents &amp; service</button>
               <button onClick={() => onOpenPanel("tasks")}><Icon name="runs" />Run Inspector</button>
             </div>

@@ -20,11 +20,12 @@ import "../styles/agent-builder.css";
 type BuilderProps = {
   targets: ProposalTarget[];
   currentId?: string | null;
+  previewOnly?: boolean;
   onBrowse?: () => void;
 };
 
 // This editor has no bridge client. A proposal is descriptive, never an AgentSpec.
-export function AgentBuilder({ targets, currentId, onBrowse }: BuilderProps) {
+export function AgentBuilder({ targets, currentId, onBrowse, previewOnly = false }: BuilderProps) {
   const [draft, setDraft] = useState(() => initialDraft("brief",
     targets.find((item) => item.lane === currentId)?.key ?? ""));
   const [reviewed, setReviewed] = useState<string | null>(null);
@@ -112,7 +113,7 @@ export function AgentBuilder({ targets, currentId, onBrowse }: BuilderProps) {
       <p className="command-eyebrow">Local draft · No execution</p>
       <div className="builder-title">
         <h1 ref={heading} tabIndex={-1}>{approved ? "Review agent proposal" : "Build an agent"}</h1>
-        {!approved && <>
+        {!approved && !previewOnly && <>
           <input ref={picker} hidden type="file" aria-label="Choose draft or evidence JSON"
             accept=".json,application/json" onChange={(event) => {
               const file = event.currentTarget.files?.[0];
@@ -124,9 +125,13 @@ export function AgentBuilder({ targets, currentId, onBrowse }: BuilderProps) {
           </button>
         </>}
       </div>
-      <p>Plan a job for one workspace. This desktop can export a proposal for review.
-        It cannot create or activate an Agent from this form.</p>
-      {!approved && <p className="builder-file-help">Import a disabled proposal or ContextDesk evidence file · UTF-8 · 16 KiB max</p>}
+      {previewOnly ? (
+        <p>Try a read-only proposal in a sample workspace. Use fictional text only. Leaving this view clears the draft.</p>
+      ) : (
+        <p>Plan a job for one workspace. This desktop can export a proposal for review.
+          It cannot create or activate an Agent from this form.</p>
+      )}
+      {!approved && !previewOnly && <p className="builder-file-help">Import a disabled proposal or ContextDesk evidence file · UTF-8 · 16 KiB max</p>}
       {fileError && <p role="alert" className="builder-file-error">{fileError}</p>}
       {candidate && <div className="builder-import" role="region" aria-label="Confirm import">
         <strong>{candidate.evidence ? "Evidence · " + candidate.evidence.caseRef : "Proposal · " + candidate.name}</strong>
@@ -148,12 +153,16 @@ export function AgentBuilder({ targets, currentId, onBrowse }: BuilderProps) {
           <section aria-label="Review proposal">
             <h2>Disabled proposal <small>JSON · v{result.proposal?.version}</small></h2>
             {draft.evidence && <EvidenceCard evidence={draft.evidence} />}
-            <p>Check the instructions for sensitive information before sharing. The export identifies the Lane and relative folder.</p>
+            {previewOnly
+              ? <p>Browser preview only. No agent will run. File and clipboard actions are unavailable here.</p>
+              : <p>Check the instructions for sensitive information before sharing. The export identifies the Lane and relative folder.</p>}
             <textarea readOnly ref={output} aria-label="Proposal JSON" value={result.json} rows={18} />
             <div className="builder-actions">
               <button onClick={() => { setReviewed(null); setCopyStatus(""); }}>Edit draft</button>
-              <button onClick={() => download(result.json)}>Save JSON</button>
-              <button className="builder-primary" onClick={() => void copy(result.json)}>Copy proposal</button>
+              {!previewOnly && <>
+                <button onClick={() => download(result.json)}>Save JSON</button>
+                <button className="builder-primary" onClick={() => void copy(result.json)}>Copy proposal</button>
+              </>}
             </div>
             <p role="status">{copyStatus}</p>
           </section>
@@ -226,7 +235,7 @@ export function AgentBuilder({ targets, currentId, onBrowse }: BuilderProps) {
               ))}
             </div>
             <RequestCheck draft={draft} targets={targets} />
-            <p>Drafts stay in this view only. Export before leaving.</p>
+            {!previewOnly && <p>Drafts stay in this view only. Export before leaving.</p>}
           </section>
         )}
         <section aria-label="Capability preview">
