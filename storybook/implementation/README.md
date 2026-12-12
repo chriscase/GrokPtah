@@ -75,6 +75,8 @@ In **Settings → Models & usage**, inspect the selected model and endpoint, cre
 
 ## Verification
 
+The [browser walkthrough](../../README.md#quick-start) uses the Command Center, patch viewer and agent builder with in-memory fixtures. In `desktop/` after `npm ci`, run `npm run demo` for loopback or `npm run demo:static` for one file. Run `STUDIO_SCREENSHOT_DIR=/tmp/grokptah-demo npm run test:demo` with Playwright Chromium. The [split patch](demo-patch.png) and [builder](demo-builder.png) in the project README use `gp-demo-patch.png` and `gp-demo-builder.png` from this test. The [Command Center](command-dark.png) and [evidence](evidence.png) images use the desktop harness below.
+
 In `desktop/`, run `npm ci`, `npm run typecheck`, `npm test -- --maxWorkers=2` and `npm run build`. Run `node scripts/command-browser.mjs` with Playwright Chromium or a `CHROMIUM_PATH` override. Set `STUDIO_SCREENSHOT_DIR` to a private output directory to capture the full and compact dashboards, queues and proposals.
 
 The browser harness loads the built desktop bundle with a simulated Tauri bridge, rejects external requests, checks downloaded bytes, reopens the evidence-bearing proposal, checks that reads and Lane are cleared and watches for execution requests. Screenshots use synthetic records, including focused component fixtures for settings, patches and routines. Native downloads, real credentials, a live service and provider billing require separate validation.
