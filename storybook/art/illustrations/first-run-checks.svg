@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" width="360" height="330" role="img">
+<title>First run · checks</title>
+<defs>
+<linearGradient id="first-run-checks-0" x1="0" y1="0" x2="1" y2=".7">
+<stop stop-color="#6278ff"/>
+<stop offset=".5" stop-color="#884aff"/>
+<stop offset="1" stop-color="#3851cf"/>
+</linearGradient>
+<linearGradient id="first-run-checks-1">
+<stop stop-color="#61dfff"/>
+<stop offset=".5" stop-color="#e4c5ff"/>
+<stop offset="1" stop-color="#8570ff"/>
+</linearGradient>
+<pattern id="first-run-checks-2" width="40" height="22" patternUnits="userSpaceOnUse">
+<path d="M0 11 20 0 40 11 20 22Z" stroke="#c7c6ff" stroke-width=".65" opacity=".55" fill="none"/>
+</pattern>
+<path id="first-run-checks-3" d="M-12 -68q12 -7 24 0l103 57q20 11 0 22L12 68q-12 7 -24 0l-103 -57q-20 -11 0 -22Z"/>
+</defs>
+<g stroke="#a7c2ff" opacity=".4" fill="none" stroke-dasharray="3 6">
+<path d="M0 78 180 177 360 78M0 276 180 177 360 276M180 0v330M52 35v208M308 35v208"/>
+</g>
+<g transform="translate(180 221)" opacity="1">
+<use href="#first-run-checks-3" y="7" stroke="#6a91ff" fill="#242363"/>
+<use href="#first-run-checks-3" fill="url(#first-run-checks-0)" fill-opacity="0.6"/>
+<use href="#first-run-checks-3" stroke="url(#first-run-checks-1)" fill="url(#first-run-checks-2)" stroke-width="1.5"/>
+<circle cx="0" cy="71" r="3.5" fill="#e0ecff"/>
+</g>
+<g transform="translate(180 168)" opacity="1">
+<use href="#first-run-checks-3" y="7" stroke="#6a91ff" fill="#242363"/>
+<use href="#first-run-checks-3" fill="url(#first-run-checks-0)" fill-opacity="0.6"/>
+<use href="#first-run-checks-3" stroke="url(#first-run-checks-1)" fill="url(#first-run-checks-2)" stroke-width="1.5"/>
+<circle cx="0" cy="71" r="3.5" fill="#e0ecff"/>
+</g>
+<g transform="translate(180 115)" opacity="1">
+<use href="#first-run-checks-3" y="7" stroke="#6a91ff" fill="#242363"/>
+<use href="#first-run-checks-3" fill="url(#first-run-checks-0)" fill-opacity="0.94"/>
+<use href="#first-run-checks-3" stroke="url(#first-run-checks-1)" fill="url(#first-run-checks-2)" stroke-width="1.5"/>
+<circle cx="0" cy="71" r="3.5" fill="#e0ecff"/>
+</g>
+<g transform="translate(180 116) scale(1.1 .84)" color="#fff">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" x="-32" y="-32">
+<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+<path d="m9 12 2 2 4-4"/>
+</svg>
+</g>
+<g fill="#b0eeff">
+<circle cx="52" cy="106" r="7" opacity=".16"/>
+<circle cx="52" cy="106" r="2.5"/>
+</g>
+<g fill="#b0eeff">
+<circle cx="180" cy="22" r="7" opacity=".16"/>
+<circle cx="180" cy="22" r="2.5"/>
+</g>
+<g fill="#b0eeff">
+<circle cx="308" cy="167" r="7" opacity=".16"/>
+<circle cx="308" cy="167" r="2.5"/>
+</g>
+<g fill="#b0eeff">
+<circle cx="81" cy="231" r="7" opacity=".16"/>
+<circle cx="81" cy="231" r="2.5"/>
+</g>
+<g fill="#b0eeff">
+<circle cx="287" cy="236" r="7" opacity=".16"/>
+<circle cx="287" cy="236" r="2.5"/>
+</g>
+<g fill="#b0eeff">
+<circle cx="180" cy="308" r="7" opacity=".16"/>
+<circle cx="180" cy="308" r="2.5"/>
+</g>
+</svg>

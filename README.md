@@ -13,6 +13,7 @@ The name combines **Grok** (the agent lineage) with **Ptah** (Egyptian craftsman
 | **License** | [Apache License 2.0](LICENSE) |
 | **Repo** | [chriscase/GrokPtah](https://github.com/chriscase/GrokPtah) |
 | **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| **Design and implementation** | [Storybook handoff](storybook/README.md) · [Dark and light references](storybook/references/README.md) · [Delivery epic #633](https://github.com/chriscase/GrokPtah/issues/633) |
 | **Dev setup** | [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md) |
 
 ---

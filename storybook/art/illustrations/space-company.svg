@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 108" preserveAspectRatio="xMidYMid slice" width="310" height="108" role="img">
+<title>Space · company</title>
+<defs>
+<linearGradient id="space-company-0" x1="0" y1="0" x2="1" y2=".66">
+<stop stop-color="#112258"/>
+<stop offset=".68" stop-color="#2878cf"/>
+<stop offset="1" stop-color="#8be7ff"/>
+</linearGradient>
+</defs>
+<rect width="310" height="108" fill="url(#space-company-0)"/>
+<circle cx="0" cy="0" r="1.2" fill="white" opacity=".4"/>
+<circle cx="47" cy="23" r="0.65" fill="white" opacity=".4"/>
+<circle cx="94" cy="46" r="0.65" fill="white" opacity=".4"/>
+<circle cx="141" cy="69" r="1.2" fill="white" opacity=".4"/>
+<circle cx="188" cy="92" r="0.65" fill="white" opacity=".4"/>
+<circle cx="235" cy="18" r="0.65" fill="white" opacity=".4"/>
+<circle cx="282" cy="41" r="1.2" fill="white" opacity=".4"/>
+<circle cx="19" cy="64" r="0.65" fill="white" opacity=".4"/>
+<circle cx="66" cy="87" r="0.65" fill="white" opacity=".4"/>
+<circle cx="113" cy="13" r="1.2" fill="white" opacity=".4"/>
+<circle cx="160" cy="36" r="0.65" fill="white" opacity=".4"/>
+<circle cx="207" cy="59" r="0.65" fill="white" opacity=".4"/>
+<circle cx="254" cy="82" r="1.2" fill="white" opacity=".4"/>
+<circle cx="301" cy="8" r="0.65" fill="white" opacity=".4"/>
+<circle cx="38" cy="31" r="0.65" fill="white" opacity=".4"/>
+<circle cx="85" cy="54" r="1.2" fill="white" opacity=".4"/>
+<circle cx="132" cy="77" r="0.65" fill="white" opacity=".4"/>
+<circle cx="179" cy="3" r="0.65" fill="white" opacity=".4"/>
+<circle cx="226" cy="26" r="1.2" fill="white" opacity=".4"/>
+<circle cx="273" cy="49" r="0.65" fill="white" opacity=".4"/>
+<circle cx="10" cy="72" r="0.65" fill="white" opacity=".4"/>
+<circle cx="57" cy="95" r="1.2" fill="white" opacity=".4"/>
+<circle cx="104" cy="21" r="0.65" fill="white" opacity=".4"/>
+<circle cx="151" cy="44" r="0.65" fill="white" opacity=".4"/>
+<circle cx="198" cy="67" r="1.2" fill="white" opacity=".4"/>
+<circle cx="245" cy="90" r="0.65" fill="white" opacity=".4"/>
+<circle cx="292" cy="16" r="0.65" fill="white" opacity=".4"/>
+<circle cx="29" cy="39" r="1.2" fill="white" opacity=".4"/>
+<circle cx="76" cy="62" r="0.65" fill="white" opacity=".4"/>
+<circle cx="123" cy="85" r="0.65" fill="white" opacity=".4"/>
+<circle cx="170" cy="11" r="1.2" fill="white" opacity=".4"/>
+<circle cx="217" cy="34" r="0.65" fill="white" opacity=".4"/>
+<circle cx="264" cy="57" r="0.65" fill="white" opacity=".4"/>
+<circle cx="1" cy="80" r="1.2" fill="white" opacity=".4"/>
+<circle cx="48" cy="6" r="0.65" fill="white" opacity=".4"/>
+<circle cx="95" cy="29" r="0.65" fill="white" opacity=".4"/>
+<circle cx="142" cy="52" r="1.2" fill="white" opacity=".4"/>
+<circle cx="189" cy="75" r="0.65" fill="white" opacity=".4"/>
+<circle cx="236" cy="1" r="0.65" fill="white" opacity=".4"/>
+<circle cx="283" cy="24" r="1.2" fill="white" opacity=".4"/>
+<circle cx="20" cy="47" r="0.65" fill="white" opacity=".4"/>
+<circle cx="67" cy="70" r="0.65" fill="white" opacity=".4"/>
+<circle cx="114" cy="93" r="1.2" fill="white" opacity=".4"/>
+<circle cx="161" cy="19" r="0.65" fill="white" opacity=".4"/>
+<circle cx="208" cy="42" r="0.65" fill="white" opacity=".4"/>
+<circle cx="255" cy="65" r="1.2" fill="white" opacity=".4"/>
+<circle cx="302" cy="88" r="0.65" fill="white" opacity=".4"/>
+<circle cx="39" cy="14" r="0.65" fill="white" opacity=".4"/>
+<g transform="translate(0 67)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(18 44.19558385123739)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(36 36.37331896152826)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(54 70.03196124023202)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(72 42.697343163249656)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(90 41.58837456711436)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(108 57.58663207750728)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(126 59.854433456357675)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(144 25.569583576442845)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(162 69.83276739578989)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(180 48.04511043399191)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(198 41.999872692256574)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(216 48.2850334437409)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(234 69.67178695614368)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(252 25.387006341428666)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(270 60.280406368895996)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(288 57.267505176697675)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+<g transform="translate(306 41.606367911252086)">
+<path d="M0 0l14 -6 10 5v96H0Z" fill="#112258" opacity=".75"/>
+<path d="M0 0l14 -6v95H0Z" fill="#2878cf" opacity=".65"/>
+<path d="M4 6v72m5 -76v76" stroke="#8be7ff" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
+</g>
+</svg>

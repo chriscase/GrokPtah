@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 148" width="320" height="148" role="img">
+<title>Agent service host</title>
+<defs>
+<linearGradient id="service-host-0" x2="1" y2=".4">
+<stop stop-color="#72baff"/>
+<stop offset=".56" stop-color="#63dfd1"/>
+<stop offset="1" stop-color="#147975"/>
+</linearGradient>
+<pattern id="service-host-1" width="42" height="21" patternUnits="userSpaceOnUse">
+<path d="M0 0L42 21 M0 21L42 0" fill="none" stroke="#63dfd1" stroke-width=".65"/>
+</pattern>
+</defs>
+<rect width="320" height="148" fill="url(#service-host-1)" opacity=".23"/>
+<g transform="" fill="none" stroke="url(#service-host-0)">
+<path d="M160 81L55 28H16 M160 81L55 134H27 M160 90L55 38H0 M160 72L53 125H0" stroke-width="1"/>
+<circle cx="55" cy="28.5" r="3" fill="#121c27"/>
+<circle cx="55" cy="134" r="3" fill="#121c27"/>
+<path d="M95 48L78 39 M64 129L80 121" stroke="#eff2fb" stroke-width="2" stroke-linecap="round"/>
+</g>
+<g transform="translate(320) scale(-1 1)" fill="none" stroke="url(#service-host-0)">
+<path d="M160 81L55 28H16 M160 81L55 134H27 M160 90L55 38H0 M160 72L53 125H0" stroke-width="1"/>
+<circle cx="55" cy="28.5" r="3" fill="#121c27"/>
+<circle cx="55" cy="134" r="3" fill="#121c27"/>
+<path d="M95 48L78 39 M64 129L80 121" stroke="#eff2fb" stroke-width="2" stroke-linecap="round"/>
+</g>
+<g transform="translate(160 87)" stroke="url(#service-host-0)" stroke-linejoin="round">
+<path d="M-61 0V11L0 42L61 11V0Z" fill="#192635"/>
+<path d="M-61 0L0 -31L61 0L0 31Z" fill="#121c27"/>
+<path d="M-61 0L0 -31L61 0L0 31Z" fill="url(#service-host-0)" fill-opacity="0.18"/>
+<path d="M-49 11l9 4.5M-35 18l3 1.5M-27 22l3 1.5" stroke="#90e2ae" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M0 31v11"/>
+</g>
+<g transform="translate(160 70)" stroke="url(#service-host-0)" stroke-linejoin="round">
+<path d="M-61 0V11L0 42L61 11V0Z" fill="#192635"/>
+<path d="M-61 0L0 -31L61 0L0 31Z" fill="#121c27"/>
+<path d="M-61 0L0 -31L61 0L0 31Z" fill="url(#service-host-0)" fill-opacity="0.18"/>
+<path d="M-49 11l9 4.5M-35 18l3 1.5M-27 22l3 1.5" stroke="#90e2ae" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M0 31v11"/>
+</g>
+<g transform="translate(160 53)" stroke="url(#service-host-0)" stroke-linejoin="round">
+<path d="M-61 0V11L0 42L61 11V0Z" fill="#192635"/>
+<path d="M-61 0L0 -31L61 0L0 31Z" fill="#121c27"/>
+<path d="M-61 0L0 -31L61 0L0 31Z" fill="url(#service-host-0)" fill-opacity="0.5"/>
+<path d="M-49 11l9 4.5M-35 18l3 1.5M-27 22l3 1.5" stroke="#90e2ae" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M0 31v11"/>
+</g>
+<g transform="translate(160 53) scale(1 .5) rotate(-45)" fill="none" stroke="#fff" stroke-width="2.5">
+<rect x="-15" y="-15" width="30" height="30" rx="5"/>
+<rect x="-8" y="-8" width="16" height="16" rx="2"/>
+<path transform="rotate(0)" d="M-8 15v6M0 15v6M8 15v6"/>
+<path transform="rotate(90)" d="M-8 15v6M0 15v6M8 15v6"/>
+<path transform="rotate(180)" d="M-8 15v6M0 15v6M8 15v6"/>
+<path transform="rotate(270)" d="M-8 15v6M0 15v6M8 15v6"/>
+</g>
+</svg>

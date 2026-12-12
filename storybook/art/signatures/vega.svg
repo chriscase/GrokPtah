@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" role="img">
+<title>Vega</title>
+<circle cx="22" cy="22" r="22" fill="#90e2ae" opacity=".09"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(0 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(30 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(60 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(90 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(120 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(150 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(180 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(210 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(240 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(270 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(300 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="5.75" transform="rotate(330 22 22)" fill="none" stroke="#90e2ae" stroke-width="1" opacity=".86"/>
+</svg>
