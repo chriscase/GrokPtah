@@ -20,8 +20,14 @@ import {
 } from "../lib/runOrigin";
 import { LaneScopeLine, type LaneScope } from "./LaneScopeLine";
 import { StateCard } from "./StateCard";
+import { localUsage, publicUsage, RunUsage } from "./RunUsage";
+
+import { usePanelReveal, type PanelReveal } from "./usePanelReveal";
+import "../styles/studio-tokens.css";
+import "../styles/operator.css";
 
 type RunInspectorProps = {
+  reveal?: PanelReveal | null;
   runs: DurableRun[] | RemotePublicRun[];
   laneTitle?: string | null;
   runtimeLabel?: string | null;
@@ -70,31 +76,6 @@ function testLabel(run: DurableRun): string {
   if (!tests.length) return "No tests observed";
   const passed = tests.filter((test) => test.exitCode === 0).length;
   return `${passed}/${tests.length} tests passed`;
-}
-
-function tokenLabel(run: DurableRun): string | null {
-  const usage = run.aggregates.usage;
-  const ceiling = run.bounds.maxTotalTokens;
-  if (!usage.requests && ceiling == null && run.aggregates.usageComplete !== false) return null;
-  const measured = run.aggregates.usagePendingRequests
-    ? "measuring"
-    : run.aggregates.usageComplete === false
-      ? "partial"
-      : "measured";
-  if (ceiling != null) {
-    return `${usage.totalTokens.toLocaleString()} / ${ceiling.toLocaleString()} tokens · ${measured}`;
-  }
-  return `${usage.totalTokens.toLocaleString()} tokens · ${measured}`;
-}
-
-function publicTokenLabel(run: PublicRunV1): string | null {
-  if (!run.usageRequestCount && run.usageComplete && run.usagePendingRequestCount === 0) return null;
-  const measured = run.usagePendingRequestCount
-    ? "measuring"
-    : run.usageComplete === false
-      ? "partial"
-      : "measured";
-  return `${run.usageTotalTokens.toLocaleString()} tokens · ${measured}`;
 }
 
 function publicProgressLabel(run: PublicRunV1): string | null {
@@ -265,7 +246,88 @@ function keptRetentionCopy(run: DurableRun, review?: RunReview): string {
   return "Isolated worktree retained without writing the source workspace. Keep is terminal. Review remains available to verify the present worktree against the recorded retained fingerprint; that check is current verification, not immutable retention.";
 }
 
+// Only local runs carry private history, paths and commands.
+function RunEvidence({ run }: { run: DurableRun }) {
+  const evidence = run.aggregates;
+  return (
+    <details className="op-evidence">
+      <summary>Evidence &amp; limits</summary>
+      <dl className="op-properties">
+        <dt>Session</dt>
+        <dd>{run.sessionId}</dd>
+        {run.agentId && (
+          <>
+            <dt>Agent</dt>
+            <dd>{run.agentId}</dd>
+          </>
+        )}
+        {run.agentSpecRevision != null && (
+          <>
+            <dt>Policy</dt>
+            <dd>Revision {run.agentSpecRevision}</dd>
+          </>
+        )}
+        <dt>Workspace</dt>
+        <dd>{run.execution?.executionWorkspace || run.workspace}</dd>
+        {run.execution?.baseRevision && (
+          <>
+            <dt>Base</dt>
+            <dd>{run.execution.baseRevision}</dd>
+          </>
+        )}
+        <dt>Limits</dt>
+        <dd>
+          {run.bounds.maxRounds} rounds · {run.bounds.maxDurationMs / 1000} seconds
+        </dd>
+        <dt>Permissions</dt>
+        <dd>
+          {evidence.permissionsRequested} requested · {evidence.permissionsGranted} granted ·{" "}
+          {evidence.permissionsDenied} denied
+        </dd>
+      </dl>
+      {evidence.changes.length > 0 && (
+        <ul aria-label="Changed files">
+          {evidence.changes.map((change, i) => (
+            <li key={i}>
+              <code>{change.path}</code> · {change.summary}
+            </li>
+          ))}
+        </ul>
+      )}
+      {evidence.tests.length > 0 && (
+        <ul aria-label="Observed tests">
+          {evidence.tests.map((test) => (
+            <li key={test.callId}>
+              <code>{test.command || test.callId}</code>
+              <span>
+                {test.cancelled
+                  ? "Cancelled"
+                  : test.exitCode == null
+                    ? "No exit code"
+                    : "Exit " + test.exitCode}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
+function approvalMatchesRun(run: DurableRun) {
+  const approval = run.approval;
+  return (
+    approval &&
+    approval.runId === run.runId &&
+    approval.sessionId === run.sessionId &&
+    approval.workspace === run.workspace &&
+    approval.sourceFingerprint === run.execution?.sourceFingerprint &&
+    approval.finalFingerprint === run.execution?.finalFingerprint
+  );
+}
+
 export function RunInspector({
+  reveal,
   runs,
   laneTitle = null,
   runtimeLabel = null,
@@ -288,6 +350,7 @@ export function RunInspector({
   onEvents,
 }: RunInspectorProps) {
   const [originFilter, setOriginFilter] = useState<"all" | "desktop" | "mcp" | "other">("all");
+  const [query, setQuery] = useState("");
   const [localWatching, setLocalWatching] = useState(true);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Record<string, RunReview>>({});
@@ -303,6 +366,23 @@ export function RunInspector({
   const actionEpochRef = useRef(0);
   const keptStatusRef = useRef<HTMLDivElement | null>(null);
   const scopeIdentity = `${remote ? "remote" : "local"}:${scope?.laneId ?? ""}:${scope?.workspacePath ?? ""}`;
+
+  // Reset before consuming any live events already present at mount.
+  useEffect(() => {
+    actionEpochRef.current += 1;
+    setReviews({});
+    setActionError(null);
+    setReviewing(null);
+    setEventPages({});
+    setEventErrors({});
+    setEventLoading(null);
+    setSteerPrompts({});
+    setRetryPrompts({});
+    setFocusKeptRunId(null);
+    return () => {
+      actionEpochRef.current += 1;
+    };
+  }, [scopeIdentity]);
 
   useEffect(() => {
     if (remote || !liveEvents) return;
@@ -329,19 +409,6 @@ export function RunInspector({
   }, [liveEvents, remote]);
 
   useEffect(() => {
-    actionEpochRef.current += 1;
-    setReviews({});
-    setActionError(null);
-    setReviewing(null);
-    setEventPages({});
-    setEventErrors({});
-    setFocusKeptRunId(null);
-    return () => {
-      actionEpochRef.current += 1;
-    };
-  }, [scopeIdentity]);
-
-  useEffect(() => {
     if (!focusKeptRunId) return;
     const node = keptStatusRef.current;
     if (!node) return;
@@ -366,16 +433,28 @@ export function RunInspector({
     onWatchingChange?.(next);
   }
 
-  const publicRuns = remote ? runs.filter(isRemotePublicRun) : [];
+  const term = query.toLowerCase().trim();
+  const publicRuns = remote
+    ? runs.filter(isRemotePublicRun).filter(run =>
+        [run.runId, stateLabels[run.state]].join(" ").toLowerCase().includes(term))
+    : [];
   const localRuns = remote ? [] : (runs as DurableRun[]);
   const visibleRuns = remote
     ? publicRuns
     : localRuns.filter((run) => {
+        if (![run.runId, run.promptPreview, run.agentId, stateLabels[run.state]]
+          .join(" ").toLowerCase().includes(term)) return false;
         if (originFilter === "all") return true;
         if (originFilter === "mcp") return run.clientId === MCP_RUN_CLIENT_ID;
         if (originFilter === "desktop") return isLocalDesktopRunOrigin(run.clientId);
         return run.clientId !== MCP_RUN_CLIENT_ID && !isLocalDesktopRunOrigin(run.clientId);
       });
+
+  const selected = visibleRuns.find(run => run.runId === reveal?.id);
+  const target = usePanelReveal(reveal, error ? undefined : selected?.runId, () => {
+    setQuery("");
+    setOriginFilter("all");
+  });
 
   async function review(runId: string) {
     const epoch = actionEpochRef.current;
@@ -395,7 +474,13 @@ export function RunInspector({
 
   async function promote(runId: string) {
     const target = remote ? undefined : localRuns.find((run) => run.runId === runId);
-    if (target?.approval && !approvalIsActive(target.approval, Date.now())) {
+    if (!target || !target.execution?.finalFingerprint ||
+      reviews[runId]?.fingerprint !== target.execution.finalFingerprint ||
+      (target.approval && !approvalMatchesRun(target))) {
+      setActionError("This review no longer matches the run. Refresh and review again.");
+      return;
+    }
+    if (target.approval && !approvalIsActive(target.approval, Date.now())) {
       setActionError("Approval expired · review and approve again");
       return;
     }
@@ -565,10 +650,10 @@ export function RunInspector({
   }
 
   return (
-    <section className="run-inspector" aria-label="Durable task runs">
+    <section className="run-inspector gp-operator studio-ptah" aria-label="Durable task runs">
       <div className="run-inspector-header">
         <div>
-          <div className="section-title">Task runs</div>
+          <h2>Task runs <span>{visibleRuns.length}</span></h2>
           <p className="run-inspector-subtitle">
             {remote
               ? "Public run status and counts from the selected service-owned Lane."
@@ -594,6 +679,13 @@ export function RunInspector({
         </button>
       </div>
 
+      <input
+        type="search"
+        value={query}
+        aria-label="Find runs"
+        placeholder={remote ? "Find by run ID or status…" : "Find by prompt, agent, ID or status…"}
+        onChange={(event) => setQuery(event.target.value)}
+      />
       <div className="run-inspector-controls">
         {remote ? (
           <span className="run-inspector-filter">Source · Remote service</span>
@@ -625,6 +717,9 @@ export function RunInspector({
         </label>
       </div>
 
+      {reveal && !selected && !error && !busy && !query && originFilter === "all" && (
+        <p className="op-caution">The requested run is unavailable in this Lane.</p>
+      )}
       {error ? (
         <StateCard
           variant="error"
@@ -658,7 +753,7 @@ export function RunInspector({
         <div className="run-list">
           {remote
             ? publicRuns.map((run) => {
-                const tokens = publicTokenLabel(run);
+                const usage = publicUsage(run);
                 const progress = publicProgressLabel(run);
                 const live = run.state === "running" || run.state === "queued";
                 const permissions =
@@ -668,7 +763,14 @@ export function RunInspector({
                     ? `${run.permissionRequestedCount} requested · ${run.permissionGrantedCount} granted · ${run.permissionDeniedCount} denied`
                     : null;
                 return (
-                  <article className={`run-card state-${run.state}`} key={run.runId}>
+                  <article
+                    className={`run-card state-${run.state}`}
+                    key={run.runId}
+                    tabIndex={-1}
+                    data-run-id={run.runId}
+                    ref={selected?.runId === run.runId ? target : undefined}
+                    aria-current={selected?.runId === run.runId || undefined}
+                  >
                     <div className="run-card-heading">
                       <span className="run-state">
                         <span className="run-state-dot" aria-hidden />
@@ -723,9 +825,10 @@ export function RunInspector({
                           ? "No tests observed"
                           : `${run.testCount} tests observed`}
                       </span>
-                      {tokens && <span>{tokens}</span>}
+                      <span>{usage.label}</span>
                       {permissions && <span>{permissions}</span>}
                     </div>
+                    <RunUsage usage={usage} />
                     {run.state === "interrupted" && (
                       <div className="run-callout" role="status">
                         This run stopped after restart. Recovery and retry details are not included
@@ -781,13 +884,23 @@ export function RunInspector({
             const currentReview = reviews[run.runId];
             const eventPage = eventPages[run.runId];
             const eventError = eventErrors[run.runId];
-            const approvalActive = approvalIsActive(run.approval, approvalNowMs);
+            const approvalValid = approvalMatchesRun(run);
+            const approvalActive = approvalValid && approvalIsActive(run.approval, approvalNowMs);
+            const changed = currentReview && run.execution?.promotionState === "ready" &&
+              (!run.execution.finalFingerprint || currentReview.fingerprint !== run.execution.finalFingerprint);
             const requiresDurableApproval = runRequiresDurableApproval(run.clientId);
             const canPersistDesktopApproval = isScopedDurableApprovalOrigin(run.clientId);
-            const tokens = tokenLabel(run);
+            const usage = localUsage(run);
             const stopCause = stopCauseLabel(run);
             return (
-              <article className={`run-card state-${run.state}`} key={run.runId}>
+              <article
+                className={`run-card state-${run.state}`}
+                key={run.runId}
+                tabIndex={-1}
+                data-run-id={run.runId}
+                ref={selected?.runId === run.runId ? target : undefined}
+                aria-current={selected?.runId === run.runId || undefined}
+              >
                 <div className="run-card-heading">
                   <span className="run-state">
                     <span className="run-state-dot" aria-hidden />
@@ -807,6 +920,13 @@ export function RunInspector({
                   </span>
                   <time dateTime={run.updatedAt}>{timeLabel(run.updatedAt)}</time>
                 </div>
+                <code className="op-run-id">{run.runId}</code>
+                {run.parentRunId && (
+                  <p className="op-muted">
+                    Continues {run.parentRunId}
+                    {run.checkpointId && <> · checkpoint {run.checkpointId}</>}
+                  </p>
+                )}
                 <div className="run-prompt" title={run.promptPreview}>
                   {run.promptPreview || "Untitled Build run"}
                 </div>
@@ -838,8 +958,10 @@ export function RunInspector({
                   <span>{run.aggregates.changes.length} files</span>
                   <span>{testLabel(run)}</span>
                   {verification && <span>Verification: {verification.status}</span>}
-                  {tokens && <span>{tokens}</span>}
+                  <span>{usage.label}</span>
                 </div>
+                <RunUsage usage={usage} />
+                <RunEvidence run={run} />
                 {stopCause && (
                   <div className="run-callout" role="status">
                     Stop cause: {stopCause}
@@ -986,7 +1108,9 @@ export function RunInspector({
                           className={`run-approval ${approvalActive ? "is-active" : "is-expired"}`}
                           role="status"
                         >
-                          {approvalActive
+                          {!approvalValid
+                            ? "Approval does not match this run. Refresh before continuing."
+                            : approvalActive
                             ? `Approval active until ${timeLabel(run.approval.expiresAt)}`
                             : "Approval expired · review and approve again"}
                         </div>
@@ -1012,6 +1136,11 @@ export function RunInspector({
                           {keptRetentionCopy(run, currentReview)}
                         </div>
                       )}
+                      {changed && (
+                        <div className="run-error" role="alert">
+                          The patch differs from the recorded run. Refresh and review again.
+                        </div>
+                      )}
                       {currentReview?.diffTruncated && (
                         <div className="run-callout run-promotion-truncated" role="status">
                           {run.execution.promotionState === "kept_for_review"
@@ -1034,7 +1163,8 @@ export function RunInspector({
                         {canPersistDesktopApproval &&
                           run.execution.promotionState === "ready" &&
                           currentReview &&
-                          !currentReview.diffTruncated &&
+                          !currentReview.diffTruncated && !changed &&
+                          (!run.approval || approvalValid) &&
                           !approvalActive && (
                             <button
                               type="button"
@@ -1049,7 +1179,8 @@ export function RunInspector({
                           )}
                         {run.execution.promotionState === "ready" &&
                           currentReview &&
-                          !currentReview.diffTruncated &&
+                          !currentReview.diffTruncated && !changed &&
+                          (!run.approval || approvalValid) &&
                           isLocalDesktopKeepOrigin(run) && (
                             <>
                               <p
@@ -1072,7 +1203,7 @@ export function RunInspector({
                           )}
                         {run.execution.promotionState === "ready" &&
                           currentReview &&
-                          !currentReview.diffTruncated &&
+                          !currentReview.diffTruncated && !changed &&
                           (!run.approval || approvalActive) &&
                           (!requiresDurableApproval ||
                             (canPersistDesktopApproval && approvalActive)) && (
@@ -1101,6 +1232,7 @@ export function RunInspector({
                       {currentReview && run.execution.promotionState !== "discarded" && (
                         <details className="run-review" open>
                           <summary>{reviewSummary(currentReview)}</summary>
+                          {currentReview.fingerprint && <code className="op-run-id">Fingerprint {currentReview.fingerprint}</code>}
                           <pre>{reviewDiffText(currentReview)}</pre>
                         </details>
                       )}

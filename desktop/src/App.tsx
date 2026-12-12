@@ -10,6 +10,8 @@ import {
   type AuthState,
   type ModelInfo,
   type PermissionRequest,
+  type PersistentAgent,
+  type RemoteServiceStatus,
   type SessionKind,
   type SessionSummary,
   type SessionTab,
@@ -29,6 +31,7 @@ import {
 } from "./components/ContextMenu";
 import { ComputerCockpit } from "./components/ComputerCockpit";
 import { CommandHome } from "./components/CommandHome";
+import { commandLaunchEnabled } from "./lib/commandLaunch";
 import { CodingWorktreeDisposition } from "./components/CodingWorktreeDisposition";
 import { FleetStrip } from "./components/FleetStrip";
 import { HelpCenter } from "./components/HelpCenter";
@@ -367,13 +370,21 @@ export default function App() {
   const [runsBusy, setRunsBusy] = useState(false);
   const [runsWatching, setRunsWatching] = useState(true);
   const [workRevealRequest, setWorkRevealRequest] = useState(0);
-  const [persistentAgents, setPersistentAgents] = useState<import("./lib/protocol").PersistentAgent[]>([]);
+  const [roster, setRoster] = useState<{ host: string; agents: PersistentAgent[] } | null>(null);
+  const agentRequests = useMemo(createLatestRequestGuard, []);
+  const [reveal, setReveal] = useState<{ panel: RightTab; id: string; request: number; scope: string } | null>(null);
+  const revealSequence = useRef(0);
   const [persistentAgentsBusy, setPersistentAgentsBusy] = useState(false);
   const [persistentAgentsError, setPersistentAgentsError] = useState<string | null>(null);
-  const [remoteServiceStatus, setRemoteServiceStatus] = useState<import("./lib/protocol").RemoteServiceStatus>({
+  const [remoteServiceStatus, setRemoteServiceStatus] = useState<RemoteServiceStatus>({
     connected: false,
     connectionState: "disconnected",
   });
+  const rosterHost = remoteServiceStatus.connected ? `service:${remoteServiceStatus.baseUrl ?? ""}` : "local";
+  const persistentAgents = useMemo(
+    () => roster?.host === rosterHost ? roster.agents : [],
+    [roster, rosterHost],
+  );
   const [remoteSessions, setRemoteSessions] = useState<RemoteSessionTarget[]>([]);
   const [remoteTargetSessionId, setRemoteTargetSessionId] = useState<string | null>(null);
   const [executionTarget, setExecutionTarget] = useState<"local" | "remote">("local");
@@ -401,12 +412,16 @@ export default function App() {
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const projectCwdHintRef = useRef<string | null>(null);
   const [sessionBrowserOpen, setSessionBrowserOpen] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
+  // The launch preference never replaces restoration of tabs and bridge scope.
+  const [commandOpen, setCommandOpen] = useState(commandLaunchEnabled);
   // A host consent request always takes precedence over the overview.
-  const commandVisible = commandOpen && !permission && !mcpTrustPrompt;
+  const commandVisible = workspaceRestored && commandOpen && !permission && !mcpTrustPrompt;
   useEffect(() => {
     if (permission || mcpTrustPrompt) setCommandOpen(false);
   }, [permission, mcpTrustPrompt]);
+  useEffect(() => {
+    if (reveal && reveal.panel !== rightTab) setReveal(null);
+  }, [reveal, rightTab]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   /**
@@ -560,17 +575,21 @@ export default function App() {
     runsRefreshGuard,
   ]);
 
-  const refreshPersistentAgents = useCallback(async () => {
+  const refreshPersistentAgents = useCallback(async (host = rosterHost) => {
+    const request = agentRequests.begin();
     setPersistentAgentsBusy(true);
     try {
-      setPersistentAgents(await api.persistentAgentList());
+      const agents = await api.persistentAgentList();
+      if (!agentRequests.isCurrent(request)) return;
+      setRoster({ host, agents });
       setPersistentAgentsError(null);
     } catch (error) {
+      if (!agentRequests.isCurrent(request)) return;
       setPersistentAgentsError(`Could not refresh persistent agents: ${String(error)}`);
     } finally {
-      setPersistentAgentsBusy(false);
+      if (agentRequests.isCurrent(request)) setPersistentAgentsBusy(false);
     }
-  }, []);
+  }, [agentRequests, rosterHost]);
 
   const refreshRemoteServiceStatus = useCallback(async () => {
     try {
@@ -646,6 +665,7 @@ export default function App() {
     async (baseUrl: string, token: string) => {
       try {
         const status = await api.remoteServiceConnect(baseUrl, token);
+        setRoster(null);
         setRemoteServiceStatus(status);
         setRuns([]);
         setRunsSessionId(null);
@@ -653,7 +673,7 @@ export default function App() {
         const sessions = await api.remoteServiceSessionList();
         setRemoteSessions(sessions);
         setRemoteTargetSessionId(sessions[0]?.sessionId ?? null);
-        await refreshPersistentAgents();
+        await refreshPersistentAgents(`service:${status.baseUrl ?? ""}`);
       } catch (error) {
         const failedStatus = await api.remoteServiceStatus().catch(() => ({
           connected: false,
@@ -677,6 +697,7 @@ export default function App() {
 
   const disconnectRemoteService = useCallback(async () => {
     await api.remoteServiceDisconnect();
+    setRoster(null);
     setRemoteServiceStatus((current) => ({
       ...current,
       connected: false,
@@ -690,7 +711,7 @@ export default function App() {
     setRuns([]);
     setRunsSessionId(null);
     setRemoteRunRecoveryErrors({});
-    await refreshPersistentAgents();
+    await refreshPersistentAgents("local");
   }, [refreshPersistentAgents]);
 
   const createRemoteSession = useCallback(
@@ -957,9 +978,13 @@ export default function App() {
       workScopeLane,
     ],
   );
-  const routineBoard = useWorkRoutines(workBoardScope, rightTab === "work");
+  const handoffScope = JSON.stringify([rosterHost, workBoardScopeKey(workBoardScope)]);
+  const routineBoard = useWorkRoutines(workBoardScope, rightTab === "work" || commandVisible, rightTab === "work");
   const { refresh: refreshRoutines, refreshDetail: refreshRoutineItem } = routineBoard;
   const selectedRoutineId = routineBoard.view.selectedId;
+  useEffect(() => {
+    if (commandVisible && rightTab !== "work") void refreshRoutines();
+  }, [commandVisible, rightTab, refreshRoutines]);
   const workBoard = useWorkBoardPoll({
     enabled: rightTab === "work" || commandVisible,
     scope: workBoardScope,
@@ -2795,10 +2820,10 @@ export default function App() {
     void loadRight(rightTab);
     // Refresh workspace-scoped panels only after Lane promotion settles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSessionId, laneWorkspaceInteractionBlocked, selectedRemoteLane, workspaceRestored]);
+  }, [activeSessionId, laneWorkspaceInteractionBlocked, selectedRemoteLane?.id, selectedRemoteLane?.cwd, workspaceRestored]);
 
   const openPersistentAgentSession = useCallback(
-    async (agent: import("./lib/protocol").PersistentAgent) => {
+    async (agent: PersistentAgent) => {
       if (remoteServiceStatus.connected) {
         setPersistentAgentsError(
           "Remote sessions are operated through the service; they are not opened as local desktop tabs.",
@@ -2813,11 +2838,11 @@ export default function App() {
         setPersistentAgentsError(`Could not open agent session: ${String(error)}`);
       }
     },
-    [openTab],
+    [openTab, remoteServiceStatus.connected],
   );
 
   const resumePersistentAgent = useCallback(
-    async (agent: import("./lib/protocol").PersistentAgent, prompt: string) => {
+    async (agent: PersistentAgent, prompt: string) => {
       const response = await api.persistentAgentResume(
         agent.sessionId,
         prompt,
@@ -4485,6 +4510,7 @@ export default function App() {
 
         {rightTab === "agents" && (
             <PersistentAgentPanel
+              reveal={reveal?.panel === "agents" && reveal.scope === handoffScope ? reveal : null}
               agents={persistentAgents}
               lanes={visibleLanes}
               activeLaneId={activeLaneId}
@@ -4510,6 +4536,7 @@ export default function App() {
         {rightTab === "tasks" && (
           <>
             <RunInspector
+              reveal={reveal?.panel === "tasks" && reveal.scope === handoffScope ? reveal : null}
               key={`runs:${runScope.laneId ?? ""}:${runScope.workspacePath ?? ""}:${remoteServiceStatus.connected ? "remote" : "local"}`}
               scope={runScope}
               laneTitle={
@@ -4798,6 +4825,18 @@ export default function App() {
           scope={workBoardScope}
           laneTitle={workScope.laneTitle}
           runtime={runtimeTargetLabel(workScope.runtimeTarget)}
+          service={remoteServiceStatus}
+          routines={routineBoard.view}
+          onRefresh={() => {
+            void workBoard.restart();
+            void refreshRoutines();
+          }}
+          onUtility={(target) => {
+            setCommandOpen(false);
+            if (target === "browse") setSessionBrowserOpen(true);
+            if (target === "settings") setSettingsOpen(true);
+            if (target === "help") setHelpOpen(true);
+          }}
           onClose={() => setCommandOpen(false)}
           onOpenLane={(tab) => {
             setCommandOpen(false);
@@ -4814,12 +4853,17 @@ export default function App() {
             if (layoutDensity === "compact") setSidebarCollapsed(true);
             void createSession("chat");
           }}
-          onOpenPanel={(panel, workId) => {
+          onOpenPanel={(target, id) => {
+            const panel = target === "routines" ? "work" : target;
             setCommandOpen(false);
             if (layoutDensity === "compact") setSidebarCollapsed(true);
             setRightbarCollapsed(false);
-            if (workId) {
-              workBoard.select(workId);
+            setReveal(id && (target === "agents" || target === "tasks")
+              ? { panel, id, scope: handoffScope, request: ++revealSequence.current }
+              : null);
+            if (target === "routines" && id) routineBoard.select(id);
+            if (target === "work" && id) {
+              workBoard.select(id);
               setWorkRevealRequest((request) => request + 1);
             }
             void loadRight(panel);

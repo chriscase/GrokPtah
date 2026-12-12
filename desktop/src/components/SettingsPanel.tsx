@@ -10,6 +10,7 @@ import type {
   ProviderProfileSummary,
   QualificationCheck,
 } from "../lib/protocol";
+import { ProviderRoutes } from "./ProviderRoutes";
 import { StyledSelect } from "./StyledSelect";
 import { effortForModel, effortOptionsForModel } from "../lib/modelOptions";
 import {
@@ -80,6 +81,7 @@ export function SettingsPanel({
   >("standard");
   const [gatewayEffort, setGatewayEffort] = useState("");
   const [gatewayKey, setGatewayKey] = useState("");
+  const [reuseKeyConfirmed, setReuseKeyConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [computerStatus, setComputerStatus] =
@@ -91,7 +93,7 @@ export function SettingsPanel({
     useState<ComputerObservationPreview | null>(null);
   const computerRequestEpoch = useRef(0);
   const [section, setSection] = useState<
-    "defaults" | "permissions" | "computer" | "appearance" | "auth" | "about"
+    "defaults" | "permissions" | "computer" | "appearance" | "auth" | "routes" | "about"
   >("defaults");
 
   const refresh = useCallback(async () => {
@@ -106,6 +108,8 @@ export function SettingsPanel({
       const activeModel = models.find(
         (model) => model.id === s.model && model.provider_id === providerId,
       );
+      setReuseKeyConfirmed(false);
+      setGatewayKey("");
       setGatewayProvider(providerId);
       setGatewayLabel(profile?.label ?? providerId);
       setGatewayBase(profile?.baseUrl ?? String(s.gatewayBaseUrl ?? ""));
@@ -141,6 +145,14 @@ export function SettingsPanel({
     if (!open || section !== "computer") return;
     void refreshComputerUse().catch((error) => setNotice(String(error)));
   }, [open, refreshComputerUse, section]);
+
+  useEffect(() => {
+    if (!open || section !== "auth") {
+      setGatewayKey("");
+      setApiKeyInput("");
+      setReuseKeyConfirmed(false);
+    }
+  }, [open, section]);
 
   useEffect(() => {
     if (open && section === "computer") return;
@@ -199,18 +211,22 @@ export function SettingsPanel({
     }
   }
 
-  const modelValue =
-    models.some((m) => m.id === snap.model)
-      ? (snap.model ?? models[0]?.id ?? "grok-build")
-      : (models[0]?.id ?? snap.model ?? "grok-build");
+  const defaultModel = models.find((model) => model.id === snap.model);
+  const modelValue = defaultModel?.id ?? "";
   const effortOptions = effortOptionsForModel(models, modelValue);
   const currentEffort = effortForModel(models, modelValue, snap.effort);
   const gatewayProfiles = snap.gatewayProfiles ?? [];
   const selectedGateway = gatewayProfiles.find(
-    (profile) => profile.id === gatewayProvider,
+    (profile) => profile.id === gatewayProvider.trim(),
   );
+  const reusingKey = selectedGateway?.credentialSet && !gatewayKey.trim() &&
+    selectedGateway.baseUrl !== gatewayBase.trim();
+  const cannotSaveGateway = busy || selectedGateway?.managedByEnv ||
+    !gatewayProvider.trim() || !gatewayBase.trim() || !gatewayModel.trim() ||
+    (reusingKey && !reuseKeyConfirmed);
 
   function selectGatewayProfile(providerId: string) {
+    setReuseKeyConfirmed(false);
     if (providerId === "__new__") {
       setGatewayProvider("");
       setGatewayLabel("");
@@ -295,7 +311,9 @@ export function SettingsPanel({
           .filter(([, check]) => check.status !== "pass")
           .map(([label, check]) => `${label}: ${check.detail}`)
           .join("; ");
-        setNotice(`Discussion only. ${failures}`);
+        setNotice(report.basicGeneration.status === "pass"
+          ? `Discussion only. ${failures}`
+          : `Text generation failed. ${failures}`);
       }
     } catch (error) {
       setNotice(String(error));
@@ -311,7 +329,7 @@ export function SettingsPanel({
       role="presentation"
     >
       <div
-        className={`settings-panel ${placement === "dock" ? "is-docked" : ""}`}
+        className={`settings-panel ${placement === "dock" ? "is-docked" : ""}${section === "routes" ? " studio-ptah settings-route-view" : ""}`}
         role="dialog"
         aria-modal={placement === "modal"}
         aria-label="Settings"
@@ -345,6 +363,7 @@ export function SettingsPanel({
                 ["permissions", "Permissions"],
                 ["computer", "Computer Use"],
                 ["appearance", "Appearance"],
+                ["routes", "Models & usage"],
                 ["auth", "Auth"],
                 ["about", "About"],
               ] as const
@@ -353,6 +372,7 @@ export function SettingsPanel({
                 key={id}
                 type="button"
                 className={`settings-nav-item ${section === id ? "active" : ""}`}
+                aria-current={section === id ? "page" : undefined}
                 onClick={() => setSection(id)}
               >
                 {label}
@@ -374,12 +394,12 @@ export function SettingsPanel({
                 <label className="settings-field">
                   <span className="settings-field-label">Default model</span>
                   <StyledSelect
-                    disabled={busy}
+                    disabled={busy || !models.length}
                     value={modelValue}
-                    options={models.map((m) => ({
-                      value: m.id,
-                      label: m.display_name,
-                    }))}
+                    options={[
+                      ...(!defaultModel ? [{ value: "", label: "Default unavailable", disabled: true }] : []),
+                      ...models.map((m) => ({ value: m.id, label: m.display_name })),
+                    ]}
                     onChange={(v) =>
                       void apply(async () => {
                         await api.setModel(v);
@@ -391,14 +411,14 @@ export function SettingsPanel({
                     }
                   />
                   <span className="settings-hint">
-                    Wire id: <code>{modelValue}</code>
+                    Wire ID: <code>{defaultModel?.wire_model_id ?? "Unknown"}</code>
                   </span>
                 </label>
 
                 <label className="settings-field">
                   <span className="settings-field-label">Default effort</span>
                   <StyledSelect
-                    disabled={busy}
+                    disabled={busy || !defaultModel}
                     value={currentEffort}
                     options={effortOptions.map((e) => ({ value: e, label: e }))}
                     onChange={(v) =>
@@ -754,6 +774,19 @@ export function SettingsPanel({
               />
             )}
 
+            {section === "routes" && (
+              <ProviderRoutes
+                models={models}
+                defaultId={snap.model}
+                auth={auth}
+                profiles={gatewayProfiles}
+                busy={busy}
+                setBusy={setBusy}
+                onRefresh={() => { void refresh(); onChromeChange(); }}
+                onManage={() => setSection("auth")}
+              />
+            )}
+
             {section === "auth" && (
               <section className="settings-section">
                 <h2>Authentication</h2>
@@ -837,8 +870,8 @@ export function SettingsPanel({
                   </span>
                   <p className="settings-lead" style={{ marginTop: 0 }}>
                     Connect OpenAI-compatible gateways without changing xAI
-                    login. Each profile has its own key and exact model IDs;
-                    keys are stored in the OS keychain.
+                    login. Each profile has its own key and exact model IDs.
+                    Saved keys use the OS keychain.
                   </p>
 
                   {snap.gatewayMigrationPending && (
@@ -898,7 +931,10 @@ export function SettingsPanel({
                       placeholder="https://gateway.example/v1"
                       value={gatewayBase}
                       disabled={busy || selectedGateway?.managedByEnv}
-                      onChange={(e) => setGatewayBase(e.target.value)}
+                      onChange={(e) => {
+                        setReuseKeyConfirmed(false);
+                        setGatewayBase(e.target.value);
+                      }}
                     />
                   </label>
                   <label className="settings-field">
@@ -975,7 +1011,10 @@ export function SettingsPanel({
                       }
                       value={gatewayKey}
                       disabled={busy || selectedGateway?.managedByEnv}
-                      onChange={(e) => setGatewayKey(e.target.value)}
+                      onChange={(e) => {
+                        setReuseKeyConfirmed(false);
+                        setGatewayKey(e.target.value);
+                      }}
                       autoComplete="off"
                     />
                   </label>
@@ -995,10 +1034,10 @@ export function SettingsPanel({
                         >
                           <span>{model.displayName}</span>
                           <small>
-                            {model.capabilitySource === "unknown"
-                              ? "Not qualified"
+                            {model.capabilitySource !== "measured"
+                              ? model.capabilitySource === "declared" ? "Declared · unverified" : "Not qualified"
                               : [
-                                  model.supportsTools ? "Tools" : "Chat",
+                                  model.supportsTools ? "Tools" : "Tools unavailable",
                                   model.supportsStream ? "Streaming" : null,
                                   model.supportsImageInput ? "Images" : null,
                                   model.computerUseTier === "semantic_act"
@@ -1018,18 +1057,31 @@ export function SettingsPanel({
                     </div>
                   )}
 
+                  {reusingKey && (
+                    <label className="settings-inline-warning">
+                      <input
+                        type="checkbox"
+                        disabled={busy}
+                        checked={reuseKeyConfirmed}
+                        onChange={(event) => setReuseKeyConfirmed(event.target.checked)}
+                      />{" "}
+                      Use the saved key with the new base URL. To change credentials, enter a replacement key instead.
+                    </label>
+                  )}
+                  {!selectedGateway?.managedByEnv && (
+                    <p className="settings-lead">
+                      Save, Discover and Qualify all set this model as your desktop default.
+                      Discovery contacts the gateway. Qualification sends synthetic requests
+                      that may incur charges. Use Models &amp; usage to test a saved model
+                      without switching defaults.
+                    </p>
+                  )}
                   <div className="modal-actions settings-provider-actions">
                     <button
                       type="button"
                       className="primary"
                       data-testid="gateway-save"
-                      disabled={
-                        busy ||
-                        selectedGateway?.managedByEnv ||
-                        !gatewayProvider.trim() ||
-                        !gatewayBase.trim() ||
-                        !gatewayModel.trim()
-                      }
+                      disabled={cannotSaveGateway}
                       onClick={() => void saveGatewayProfile(false)}
                     >
                       Save provider
@@ -1037,13 +1089,7 @@ export function SettingsPanel({
                     <button
                       type="button"
                       data-testid="gateway-discover"
-                      disabled={
-                        busy ||
-                        selectedGateway?.managedByEnv ||
-                        !gatewayProvider.trim() ||
-                        !gatewayBase.trim() ||
-                        !gatewayModel.trim()
-                      }
+                      disabled={cannotSaveGateway}
                       onClick={() => void saveGatewayProfile(true)}
                     >
                       Discover models
@@ -1051,13 +1097,7 @@ export function SettingsPanel({
                     <button
                       type="button"
                       data-testid="gateway-qualify"
-                      disabled={
-                        busy ||
-                        selectedGateway?.managedByEnv ||
-                        !gatewayProvider.trim() ||
-                        !gatewayBase.trim() ||
-                        !gatewayModel.trim()
-                      }
+                      disabled={cannotSaveGateway}
                       onClick={() => void qualifyGatewayModel()}
                     >
                       Qualify model

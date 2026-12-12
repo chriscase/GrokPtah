@@ -5,6 +5,7 @@ import type {
   PersistentAgentResumePlan,
   RemoteSessionTarget,
 } from "../lib/protocol";
+import { api } from "../lib/api";
 import { PersistentAgentPanel } from "./PersistentAgentPanel";
 
 afterEach(() => {
@@ -175,5 +176,122 @@ describe("PersistentAgentPanel", () => {
     await waitFor(() =>
       expect(onSelectRemoteSession).toHaveBeenCalledWith(session.sessionId),
     );
+  });
+});
+
+describe("Agent roster", () => {
+  function callbacks() {
+    return {
+      activeLaneId: null,
+      onRefresh: vi.fn(),
+      onOpenSession: vi.fn(),
+      onInspect: vi.fn(async () => plan),
+      onResume: vi.fn(async () => "resumed"),
+    };
+  }
+
+  it("reveals a late-arriving agent once without opening or inspecting", async () => {
+    const props = callbacks();
+    const reveal = { id: "agent-2", request: 4 };
+    const view = render(<PersistentAgentPanel agents={[]} {...props} reveal={reveal} />);
+    const agents = [agent, { ...agent, agentId: "agent-2", displayName: "Iris" }];
+    view.rerender(<PersistentAgentPanel agents={agents} {...props} reveal={reveal} />);
+    const selected = screen.getByRole("article", { name: "Agent details" });
+    expect(selected).toHaveAttribute("data-agent-id", "agent-2");
+    expect(selected).toHaveFocus();
+    const search = screen.getByLabelText("Find agents");
+    search.focus();
+    view.rerender(<PersistentAgentPanel agents={agents} {...props} reveal={{ ...reveal }} />);
+    expect(search).toHaveFocus();
+    expect(props.onInspect).not.toHaveBeenCalled();
+    expect(props.onOpenSession).not.toHaveBeenCalled();
+  });
+
+  it("rejects a checkpoint belonging to a different agent before showing its contents", async () => {
+    const props = callbacks();
+    props.onInspect.mockResolvedValue({
+      ...plan,
+      checkpoint: { ...plan.checkpoint, agentId: "other" },
+    });
+    render(<PersistentAgentPanel agents={[agent]} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Inspect checkpoint" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/checkpoint or policy/);
+    expect(screen.queryByText(plan.checkpoint.contextSummary)).toBeNull();
+    expect(props.onResume).not.toHaveBeenCalled();
+  });
+
+  it("discards the previous review when a new checkpoint arrives", async () => {
+    const props = callbacks();
+    const view = render(<PersistentAgentPanel agents={[agent]} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Inspect checkpoint" }));
+    expect(await screen.findByText(plan.checkpoint.contextSummary)).toBeTruthy();
+    view.rerender(
+      <PersistentAgentPanel agents={[{ ...agent, latestCheckpointId: "new" }]} {...props} />,
+    );
+    expect(screen.queryByText(plan.checkpoint.contextSummary)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resume agent" })).toBeNull();
+  });
+});
+
+it("keeps a disconnected coordinator identity read-only and redacted", () => {
+  const cached = { ...agent, schemaVersion: "grokptah.coordinator.agent.v1" };
+  render(
+    <PersistentAgentPanel
+      agents={[cached]}
+      activeLaneId={null}
+      onRefresh={vi.fn()}
+      onOpenSession={vi.fn()}
+      onInspect={vi.fn()}
+      onResume={vi.fn()}
+      remoteStatus={{ connected: false, connectionState: "disconnected" }}
+    />,
+  );
+  expect(screen.queryByText(agent.workspace!)).toBeNull();
+  expect(screen.queryByText(agent.model!)).toBeNull();
+  expect(screen.getByRole("button", { name: "Inspect checkpoint" })).toBeDisabled();
+  expect(screen.queryByText(/Managed execution/)).toBeNull();
+});
+
+describe("Managed execution preflight", () => {
+  const props = {
+    activeLaneId: null,
+    onRefresh: vi.fn(),
+    onOpenSession: vi.fn(),
+    onInspect: vi.fn(),
+    onResume: vi.fn(),
+  };
+
+  it("requires explicit confirmation and checks the latest policy first", async () => {
+    const get = vi.spyOn(api, "persistentAgentGet").mockResolvedValue({
+      ...agent,
+      agentSpecRevision: 9,
+    });
+    const write = vi.spyOn(api, "persistentAgentSetManagedExecution").mockResolvedValue(null);
+    render(<PersistentAgentPanel agents={[agent]} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Enable" }));
+    expect(get).not.toHaveBeenCalled();
+    expect(screen.getByText(/Work kinds: All/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm enable" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("target or policy changed");
+    expect(get).toHaveBeenCalledWith(agent.agentId);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("abandons pending writes when switching agents", async () => {
+    let resolve!: (agent: PersistentAgent) => void;
+    vi.spyOn(api, "persistentAgentGet").mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    const write = vi.spyOn(api, "persistentAgentSetManagedExecution").mockResolvedValue(null);
+    const second = { ...agent, agentId: "other", displayName: "Iris" };
+    render(<PersistentAgentPanel agents={[agent, second]} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Enable" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm enable" }));
+    fireEvent.click(screen.getByRole("button", { name: /Iris/ }));
+    resolve(agent);
+    await Promise.resolve();
+    expect(write).not.toHaveBeenCalled();
   });
 });

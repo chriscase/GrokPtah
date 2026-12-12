@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   PersistentAgent,
   PersistentAgentResumePlan,
@@ -9,7 +9,13 @@ import type {
 import { api } from "../lib/api";
 import { StateCard } from "./StateCard";
 
+import { AgentSignature } from "./AgentSignature";
+import { usePanelReveal, type PanelReveal } from "./usePanelReveal";
+import "../styles/studio-tokens.css";
+import "../styles/operator.css";
+
 export type PersistentAgentPanelProps = {
+  reveal?: PanelReveal | null;
   agents: PersistentAgent[];
   lanes?: LaneSummary[];
   activeLaneId: string | null;
@@ -47,39 +53,17 @@ function canResume(agent: PersistentAgent): boolean {
   return agent.state === "waiting" || agent.state === "interrupted" || agent.state === "failed";
 }
 
-export function PersistentAgentPanel({
+function ServiceControls({
   agents,
-  lanes = [],
-  activeLaneId,
-  busy = false,
-  error,
-  onRefresh,
-  onOpenSession,
-  onInspect,
-  onResume,
-  remoteStatus = { connected: false },
   onConnectRemote,
   onDisconnectRemote,
+  remoteStatus = { connected: false },
+  onRefresh,
   remoteSessions = [],
-  selectedRemoteSessionId = null,
+  selectedRemoteSessionId,
   onSelectRemoteSession,
   onCreateRemoteSession,
 }: PersistentAgentPanelProps) {
-  const sortedAgents = useMemo(
-    () =>
-      [...agents].sort(
-        (a, b) =>
-          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      ),
-    [agents],
-  );
-  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
-  const [plans, setPlans] = useState<Record<string, PersistentAgentResumePlan>>({});
-  const [planErrors, setPlanErrors] = useState<Record<string, string>>({});
-  const [planBusy, setPlanBusy] = useState<string | null>(null);
-  const [prompts, setPrompts] = useState<Record<string, string>>({});
-  const [resumeBusy, setResumeBusy] = useState<string | null>(null);
-  const [responses, setResponses] = useState<Record<string, string>>({});
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:39200");
   const [remoteToken, setRemoteToken] = useState("");
   const [remoteBusy, setRemoteBusy] = useState(false);
@@ -87,51 +71,6 @@ export function PersistentAgentPanel({
   const [remoteWorkspace, setRemoteWorkspace] = useState("");
   const [remoteTitle, setRemoteTitle] = useState("");
   const [remoteSessionBusy, setRemoteSessionBusy] = useState(false);
-
-  useEffect(() => {
-    if (selectedAgentId && sortedAgents.some((agent) => agent.agentId === selectedAgentId)) {
-      return;
-    }
-    setSelectedAgentId(sortedAgents[0]?.agentId ?? null);
-  }, [selectedAgentId, sortedAgents]);
-
-  async function inspect(agent: PersistentAgent) {
-    setSelectedAgentId(agent.agentId);
-    setPlanBusy(agent.agentId);
-    setPlanErrors((current) => ({ ...current, [agent.agentId]: "" }));
-    try {
-      const plan = await onInspect(agent.sessionId);
-      setPlans((current) => ({ ...current, [agent.agentId]: plan }));
-    } catch (inspectError) {
-      setPlanErrors((current) => ({
-        ...current,
-        [agent.agentId]: String(inspectError),
-      }));
-    } finally {
-      setPlanBusy(null);
-    }
-  }
-
-  async function resume(agent: PersistentAgent) {
-    const prompt = prompts[agent.agentId]?.trim() ?? "";
-    if (!prompt || !canResume(agent)) return;
-    if (!window.confirm(`Resume persistent agent ${agent.agentId}?`)) return;
-    setResumeBusy(agent.agentId);
-    setResponses((current) => ({ ...current, [agent.agentId]: "" }));
-    try {
-      const response = await onResume(agent, prompt);
-      setResponses((current) => ({ ...current, [agent.agentId]: response }));
-      setPrompts((current) => ({ ...current, [agent.agentId]: "" }));
-      onRefresh();
-    } catch (resumeError) {
-      setResponses((current) => ({
-        ...current,
-        [agent.agentId]: `Resume failed: ${String(resumeError)}`,
-      }));
-    } finally {
-      setResumeBusy(null);
-    }
-  }
 
   async function connectRemote() {
     if (!onConnectRemote || !remoteUrl.trim() || !remoteToken.trim()) return;
@@ -141,8 +80,8 @@ export function PersistentAgentPanel({
       await onConnectRemote(remoteUrl.trim(), remoteToken);
       setRemoteToken("");
       onRefresh();
-    } catch (connectError) {
-      setRemoteError(String(connectError));
+    } catch {
+      setRemoteError("Check the URL, token and service status.");
     } finally {
       setRemoteBusy(false);
     }
@@ -163,257 +102,566 @@ export function PersistentAgentPanel({
   }
 
   return (
-    <section className="persistent-agent-panel" role="region" aria-label="Persistent agents">
-      <div className="panel-block">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <strong>Persistent agents</strong>
-          <button type="button" onClick={onRefresh} disabled={busy}>
-            {busy ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
-        <p style={{ fontSize: 11, color: "var(--muted)", margin: "0.4rem 0 0" }}>
-          Durable Build identities and verified checkpoints. Resume is always an explicit operator action.
-        </p>
-        {onConnectRemote && (
-          <div style={{ marginTop: 10, display: "grid", gap: 6 }}>
-            <div style={{ fontSize: 11, color: "var(--muted)" }}>
-              {remoteStatus.connected
-                ? `${remoteStatus.runtimeTarget === "local_service" ? "Local" : "Hosted"} service connected${remoteStatus.baseUrl ? ` · ${remoteStatus.baseUrl}` : ""}`
-                : remoteStatus.connectionState === "error"
-                  ? "Remote service unavailable · cached Lanes are marked unavailable"
-                  : "No remote service connected"}
-            </div>
-            {remoteStatus.connected ? (
-              <button type="button" onClick={() => void disconnectRemote()} disabled={remoteBusy}>
-                {remoteBusy ? "Disconnecting…" : "Disconnect remote service"}
+    <details className="op-card" open={agents.length === 0}>
+      <summary>{remoteStatus.connected ? "Connected service" : "Connect a service"}</summary>
+      {onConnectRemote && (
+        <div className="op-service">
+          <div className="op-muted">
+            {remoteStatus.connected
+              ? `${remoteStatus.runtimeTarget === "local_service" ? "Local" : "Hosted"} service connected${remoteStatus.baseUrl ? ` · ${remoteStatus.baseUrl}` : ""}`
+              : remoteStatus.connectionState === "error"
+                ? "Remote service unavailable · cached Lanes are marked unavailable"
+                : "No remote service connected"}
+          </div>
+          {remoteStatus.connected ? (
+            <button type="button" onClick={() => void disconnectRemote()} disabled={remoteBusy}>
+              {remoteBusy ? "Disconnecting…" : "Disconnect remote service"}
+            </button>
+          ) : (
+            <>
+              <input
+                aria-label="Remote service URL"
+                value={remoteUrl}
+                onChange={(event) => setRemoteUrl(event.target.value)}
+                placeholder="https://service.example/mcp"
+              />
+              <input
+                aria-label="Remote service token"
+                type="password"
+                autoComplete="off"
+                value={remoteToken}
+                onChange={(event) => setRemoteToken(event.target.value)}
+                placeholder="Bearer token (memory only)"
+              />
+              <button
+                type="button"
+                onClick={() => void connectRemote()}
+                disabled={remoteBusy || !remoteUrl.trim() || !remoteToken.trim()}
+              >
+                {remoteBusy ? "Connecting…" : "Connect remote service"}
               </button>
-            ) : (
-              <>
-                <input
-                  aria-label="Remote service URL"
-                  value={remoteUrl}
-                  onChange={(event) => setRemoteUrl(event.target.value)}
-                  placeholder="https://service.example/mcp"
-                />
-                <input
-                  aria-label="Remote service token"
-                  type="password"
-                  value={remoteToken}
-                  onChange={(event) => setRemoteToken(event.target.value)}
-                  placeholder="Bearer token (memory only)"
-                />
-                <button
-                  type="button"
-                  onClick={() => void connectRemote()}
-                  disabled={remoteBusy || !remoteUrl.trim() || !remoteToken.trim()}
-                >
-                  {remoteBusy ? "Connecting…" : "Connect remote service"}
-                </button>
-                <div style={{ fontSize: 10, color: "var(--muted)" }}>
-                  The token is held in backend memory and is never displayed or persisted by GrokPtah.
-                </div>
-              </>
-            )}
-            {remoteError && <div role="alert">Remote connection failed: {remoteError}</div>}
-            {remoteStatus.connected && onSelectRemoteSession && onCreateRemoteSession && (
-              <div
-                style={{
-                  marginTop: 8,
-                  paddingTop: 8,
-                  borderTop: "1px solid var(--border)",
-                  display: "grid",
-                  gap: 6,
+              <div className="op-muted">
+                The token is held in backend memory and is never displayed or persisted by GrokPtah.
+              </div>
+            </>
+          )}
+          {remoteError && <div role="alert">Remote connection failed: {remoteError}</div>}
+          {remoteStatus.connected && onSelectRemoteSession && onCreateRemoteSession && (
+            <div className="op-service">
+              <strong>Remote execution target</strong>
+              <select
+                aria-label="Remote execution session"
+                value={selectedRemoteSessionId ?? ""}
+                onChange={(event) => onSelectRemoteSession(event.target.value)}
+                disabled={remoteSessionBusy}
+              >
+                <option value="" disabled>
+                  {remoteSessions.length === 0
+                    ? "Create a service session"
+                    : "Choose a service session"}
+                </option>
+                {remoteSessions.map((session) => (
+                  <option key={session.sessionId} value={session.sessionId}>
+                    {session.title || session.workspace} {session.busy ? "· busy" : ""}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label="Remote session workspace"
+                value={remoteWorkspace}
+                onChange={(event) => setRemoteWorkspace(event.target.value)}
+                placeholder="Allowlisted workspace path"
+                disabled={remoteSessionBusy}
+              />
+              <input
+                aria-label="Remote session title"
+                value={remoteTitle}
+                onChange={(event) => setRemoteTitle(event.target.value)}
+                placeholder="Session title (optional)"
+                disabled={remoteSessionBusy}
+              />
+              <button
+                type="button"
+                disabled={remoteSessionBusy || !remoteWorkspace.trim()}
+                onClick={() => {
+                  setRemoteSessionBusy(true);
+                  setRemoteError(null);
+                  void onCreateRemoteSession(
+                    remoteWorkspace.trim(),
+                    remoteTitle.trim() || undefined,
+                  )
+                    .then((session) => {
+                      onSelectRemoteSession(session.sessionId);
+                      setRemoteWorkspace("");
+                      setRemoteTitle("");
+                    })
+                    .catch((createError) =>
+                      setRemoteError(`Remote session failed: ${String(createError)}`),
+                    )
+                    .finally(() => setRemoteSessionBusy(false));
                 }}
               >
-                <strong style={{ fontSize: 11 }}>Remote execution target</strong>
-                <select
-                  aria-label="Remote execution session"
-                  value={selectedRemoteSessionId ?? ""}
-                  onChange={(event) => onSelectRemoteSession(event.target.value)}
-                  disabled={remoteSessionBusy}
-                >
-                  <option value="" disabled>
-                    {remoteSessions.length === 0 ? "Create a service session" : "Choose a service session"}
-                  </option>
-                  {remoteSessions.map((session) => (
-                    <option key={session.sessionId} value={session.sessionId}>
-                      {session.title || session.workspace} {session.busy ? "· busy" : ""}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  aria-label="Remote session workspace"
-                  value={remoteWorkspace}
-                  onChange={(event) => setRemoteWorkspace(event.target.value)}
-                  placeholder="Allowlisted workspace path"
-                  disabled={remoteSessionBusy}
-                />
-                <input
-                  aria-label="Remote session title"
-                  value={remoteTitle}
-                  onChange={(event) => setRemoteTitle(event.target.value)}
-                  placeholder="Session title (optional)"
-                  disabled={remoteSessionBusy}
-                />
-                <button
-                  type="button"
-                  disabled={remoteSessionBusy || !remoteWorkspace.trim()}
-                  onClick={() => {
-                    setRemoteSessionBusy(true);
-                    setRemoteError(null);
-                    void onCreateRemoteSession(remoteWorkspace.trim(), remoteTitle.trim() || undefined)
-                      .then((session) => {
-                        onSelectRemoteSession(session.sessionId);
-                        setRemoteWorkspace("");
-                        setRemoteTitle("");
-                      })
-                      .catch((createError) => setRemoteError(`Remote session failed: ${String(createError)}`))
-                      .finally(() => setRemoteSessionBusy(false));
-                  }}
-                >
-                  {remoteSessionBusy ? "Creating…" : "Create remote session"}
-                </button>
-                <div style={{ fontSize: 10, color: "var(--muted)" }}>
-                  The workspace must already be allowlisted by the service.
-                </div>
+                {remoteSessionBusy ? "Creating…" : "Create remote session"}
+              </button>
+              <div className="op-muted">
+                The workspace must already be allowlisted by the service.
               </div>
-            )}
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
+    </details>
+  );
+}
 
+function nameOf(agent: PersistentAgent, remote: boolean) {
+  return agent.displayName || (!remote && agent.spec?.displayName) || agent.agentId;
+}
+
+function revision(agent: PersistentAgent) {
+  return agent.agentSpecRevision ?? agent.spec?.revision;
+}
+
+function isCoordinator(agent: PersistentAgent) {
+  return agent.schemaVersion === "grokptah.coordinator.agent.v1";
+}
+
+function matchesPlan(agent: PersistentAgent, plan: PersistentAgentResumePlan) {
+  const { checkpoint, parentRunId } = plan;
+  // The coordinator redacts historical Lane associations and verifies those
+  // itself. Locally, checkpoints may refer to an agent's detached Lane.
+  const laneMatches =
+    isCoordinator(agent) ||
+    (agent.laneAssociations?.length
+      ? agent.laneAssociations.some((link) => link.laneId === checkpoint.sessionId)
+      : agent.sessionId === checkpoint.sessionId || agent.laneIds?.includes(checkpoint.sessionId));
+  return (
+    !!laneMatches &&
+    agent.agentId === plan.agent.agentId &&
+    agent.agentId === checkpoint.agentId &&
+    agent.sessionId === plan.agent.sessionId &&
+    agent.latestCheckpointId === checkpoint.checkpointId &&
+    plan.agent.latestCheckpointId === checkpoint.checkpointId &&
+    checkpoint.runId === parentRunId &&
+    revision(agent) === revision(plan.agent)
+  );
+}
+
+function AgentDetail({ agent, host }: { agent: PersistentAgent; host: PersistentAgentPanelProps }) {
+  const {
+    lanes = [],
+    activeLaneId,
+    onResume,
+    onInspect,
+    onOpenSession,
+    onRefresh,
+    remoteStatus,
+    busy,
+  } = host;
+  const remote = !!remoteStatus?.connected || isCoordinator(agent);
+  const spec = remote ? undefined : agent.spec;
+  const managed = spec?.managedExecution;
+  const enabled = !!managed?.enabled;
+  const [plan, setPlan] = useState<PersistentAgentResumePlan>();
+  const [prompt, setPrompt] = useState("");
+  const [pending, setPending] = useState<"inspect" | "resume" | "policy" | null>(null);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState("");
+  const [reviewPolicy, setReviewPolicy] = useState(false);
+  const blocked =
+    !!pending ||
+    busy ||
+    (remote &&
+      (!remoteStatus?.connected ||
+        (!!remoteStatus.connectionState && remoteStatus.connectionState !== "connected")));
+  const owned = lanes.filter((l) => l.agent_id === agent.agentId);
+  const name = nameOf(agent, remote);
+  const bounds = spec?.defaultRunBounds;
+  // This component is keyed by runtime, identity, session, checkpoint and
+  // revision. A preflight for an earlier selection must never start a write.
+  const current = useRef(false);
+  useLayoutEffect(() => {
+    current.current = true;
+    return () => {
+      current.current = false;
+    };
+  }, []);
+
+  async function inspect() {
+    setPending("inspect");
+    setError("");
+    setResult("");
+    setPlan(undefined);
+    try {
+      const next = await onInspect(agent.sessionId);
+      if (!matchesPlan(agent, next)) {
+        setError("The checkpoint or policy has changed. Refresh the roster and inspect again.");
+        return;
+      }
+      setPlan(next);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const resumeAllowed =
+    plan && matchesPlan(agent, plan) && canResume(agent) && canResume(plan.agent);
+  async function resume() {
+    if (!resumeAllowed || !prompt.trim() || blocked) return;
+    if (
+      !window.confirm(
+        `Resume ${name} (${agent.agentId}) on ${remote ? remoteStatus?.baseUrl || "the connected service" : "this desktop"} from checkpoint ${plan.checkpoint.checkpointId}?`,
+      )
+    )
+      return;
+    setPending("resume");
+    setError("");
+    try {
+      setResult(await onResume(agent, prompt.trim()));
+      setPrompt("");
+      onRefresh();
+    } catch (e) {
+      setError("Resume failed: " + String(e));
+    } finally {
+      setPlan(undefined);
+      setPending(null);
+    }
+  }
+
+  async function changePolicy() {
+    if (remote || blocked || !reviewPolicy) return;
+    setPending("policy");
+    setError("");
+    try {
+      const latest = await api.persistentAgentGet(agent.agentId);
+      if (!current.current) return;
+      if (
+        !latest ||
+        isCoordinator(latest) ||
+        latest.agentId !== agent.agentId ||
+        latest.sessionId !== agent.sessionId ||
+        revision(latest) !== revision(agent) ||
+        !!latest.spec?.managedExecution?.enabled !== enabled
+      ) {
+        throw Error("The target or policy changed. Refresh and review again.");
+      }
+      const updated = await api.persistentAgentSetManagedExecution(agent.agentId, !enabled);
+      if (!current.current) return;
+      if (
+        !updated ||
+        updated.agentId !== agent.agentId ||
+        updated.sessionId !== agent.sessionId ||
+        updated.spec?.managedExecution?.enabled !== !enabled
+      ) {
+        throw Error("Could not verify this policy change. Refresh the roster.");
+      }
+      setPlan(undefined);
+      setReviewPolicy(false);
+      onRefresh();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <>
+      <div className="op-line">
+        <strong>{name}</strong>
+        <span className="op-badge" data-state={agent.state}>
+          {stateLabel(agent.state)}
+        </span>
+      </div>
+      <dl className="op-properties">
+        <dt>Identity</dt>
+        <dd>{agent.agentId}</dd>
+        <dt>Runtime</dt>
+        <dd>{remote ? remoteStatus?.baseUrl || "Service" : "Local desktop"}</dd>
+        {!remote && (
+          <>
+            <dt>Workspace</dt>
+            <dd>{agent.workspace || "Unavailable"}</dd>
+            <dt>Model</dt>
+            <dd>{spec?.model.modelId || agent.model || "Unavailable"}</dd>
+          </>
+        )}
+        <dt>{agent.currentRunId ? "Current run" : "Last run"}</dt>
+        <dd>{agent.currentRunId || agent.lastRunId || "No run recorded"}</dd>
+        <dt>Updated</dt>
+        <dd>{timeLabel(agent.updatedAt)}</dd>
+        <dt>Checkpoint</dt>
+        <dd>{agent.latestCheckpointId || "None yet"}</dd>
+      </dl>
+      {remote && (
+        <p className="op-muted">
+          Coordinator view · Workspace and model details stay on the service.
+        </p>
+      )}
+      {!remote && owned.length > 0 && (
+        <details>
+          <summary>Owned Lanes · {owned.length}</summary>
+          {owned.map((lane) => (
+            <p key={lane.id}>
+              {lane.title} ·{" "}
+              {lane.archived ? "Archived" : lane.id === activeLaneId ? "Current" : "Active"}
+            </p>
+          ))}
+        </details>
+      )}
+      {spec && bounds && (
+        <details>
+          <summary>Policy & limits · revision {spec.revision}</summary>
+          <dl className="op-properties">
+            <dt>Sandbox</dt>
+            <dd>{spec.authority.sandboxProfile}</dd>
+            <dt>Prompts</dt>
+            <dd>{bounds.maxPromptBytes.toLocaleString()} bytes</dd>
+            <dt>Approval</dt>
+            <dd>{spec.authority.bypassPermissions ? "Bypassed" : "Tool rules apply"}</dd>
+            <dt>Computer use</dt>
+            <dd>{spec.authority.computerUseAllowed ? "Allowed" : "Disabled"}</dd>
+            <dt>Rounds</dt>
+            <dd>{bounds.maxRounds}</dd>
+            <dt>Duration</dt>
+            <dd>{bounds.maxDurationMs / 1000} seconds</dd>
+            <dt>Tokens</dt>
+            <dd>{bounds.maxTotalTokens?.toLocaleString() ?? "No agent limit"}</dd>
+            <dt>Tools</dt>
+            <dd>{spec.authority.allowedTools.join(", ") || "None listed"}</dd>
+            <dt>MCP</dt>
+            <dd>{spec.authority.allowedMcpServers.join(", ") || "None listed"}</dd>
+            <dt>Auto-allowed</dt>
+            <dd>{spec.authority.autoAllowedTools.join(", ") || "None listed"}</dd>
+            <dt>Allow rules</dt>
+            <dd>{spec.authority.allowRules.join(", ") || "None listed"}</dd>
+            <dt>Denied</dt>
+            <dd>{spec.authority.denyRules.join(", ") || "No agent rules"}</dd>
+          </dl>
+        </details>
+      )}
+      {!remote && (
+        <div className="op-policy">
+          <div className="op-line">
+            <span>Managed execution · {enabled ? "On" : "Off"}</span>
+            <button
+              type="button"
+              disabled={blocked}
+              aria-expanded={reviewPolicy}
+              onClick={() => setReviewPolicy(!reviewPolicy)}
+            >
+              {reviewPolicy ? "Cancel" : enabled ? "Disable" : "Enable"}
+            </button>
+          </div>
+          {reviewPolicy && (
+            <div className="op-caution">
+              <p>
+                {enabled
+                  ? "Stop automatic admission of new work. Existing attempts continue."
+                  : "The runtime may start eligible work while you are away."}
+              </p>
+              {!enabled && (
+                <p>
+                  Work kinds: {managed?.allowedWorkKinds?.join(", ") || "All"}. Routines:{" "}
+                  {managed?.allowedSourceRoutineIds?.join(", ") || "All"}.{" "}
+                  {managed?.requiresApprovalBeforeExecution
+                    ? "Starts require approval."
+                    : "Starts can proceed without approval."}
+                </p>
+              )}
+              {!enabled && spec?.authority.bypassPermissions && (
+                <p>Enabling managed execution turns off permission bypass.</p>
+              )}
+              {!enabled && spec?.authority.computerUseAllowed && (
+                <p>Turn off computer use before enabling managed execution.</p>
+              )}
+              <button
+                type="button"
+                disabled={blocked || (!enabled && spec?.authority.computerUseAllowed)}
+                onClick={() => void changePolicy()}
+              >
+                Confirm {enabled ? "disable" : "enable"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="op-actions">
+        {!remote && agent.sessionId !== activeLaneId && (
+          <button type="button" disabled={blocked} onClick={() => onOpenSession(agent)}>
+            Open session
+          </button>
+        )}
+        <button
+          type="button"
+          className="op-primary"
+          disabled={blocked || !agent.latestCheckpointId}
+          onClick={() => void inspect()}
+        >
+          {pending === "inspect" ? "Inspecting…" : "Inspect checkpoint"}
+        </button>
+      </div>
+      {plan && (
+        <section className="agent-checkpoint">
+          <p>
+            Checkpoint {plan.checkpoint.ordinal} · {plan.checkpoint.reason.replaceAll("_", " ")} ·
+            parent run {plan.parentRunId}
+          </p>
+          <pre>{plan.checkpoint.contextSummary}</pre>
+          <textarea
+            aria-label={`Resume prompt for ${agent.agentId}`}
+            placeholder="Instructions for the next run…"
+            rows={3}
+            value={prompt}
+            disabled={blocked}
+            onChange={(event) => setPrompt(event.target.value)}
+          />
+          <button
+            type="button"
+            disabled={blocked || !resumeAllowed || !prompt.trim()}
+            onClick={() => void resume()}
+          >
+            {pending === "resume" ? "Resuming…" : "Resume agent"}
+          </button>
+        </section>
+      )}
+      {result && <pre role="status">{result}</pre>}
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+
+export function PersistentAgentPanel(props: PersistentAgentPanelProps) {
+  const { agents, error, busy, onRefresh, remoteStatus, reveal } = props;
+  const remote = !!remoteStatus?.connected;
+  const source = remote ? (remoteStatus?.baseUrl ?? "remote") : "desktop";
+  const [query, setQuery] = useState("");
+  const [choice, setChoice] = useState<string | null>(null);
+  const visible = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return agents
+      .filter((agent) =>
+        [
+          nameOf(agent, remote),
+          agent.agentId,
+          agent.role,
+          remote ? "" : agent.spec?.role,
+          agent.state,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(term),
+      )
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  }, [agents, query, remote]);
+  const current = choice === null ? visible[0] : visible.find((agent) => agent.agentId === choice);
+  const target = usePanelReveal(reveal, error ? undefined : current?.agentId, (id) => {
+    setQuery("");
+    setChoice(id);
+  });
+  return (
+    <section
+      className="studio-ptah gp-operator persistent-agent-panel"
+      role="region"
+      aria-label="Persistent agents"
+    >
+      <div className="op-line">
+        <h2>
+          Agents <span>{agents.length}</span>
+        </h2>
+        <button type="button" disabled={busy} onClick={onRefresh}>
+          {busy ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      <p className="op-caption">{remote ? "Service" : "Local desktop"} · Persistent agents</p>
       {error ? (
         <StateCard
           variant="error"
           title="Persistent Agents could not be refreshed"
-          description="Your saved Agent identities are unchanged. Try again, or open the technical details if support needs the diagnostic."
+          description="Refresh before inspecting checkpoints or changing policies."
           actionLabel="Refresh"
           onAction={onRefresh}
           technicalDetail={error}
         />
-      ) : !busy && sortedAgents.length === 0 ? (
+      ) : !agents.length ? (
         <StateCard
-          variant="empty"
-          title="No durable Agents yet"
-          description="Complete a Build turn to create an identity that can own Lanes and resume from verified checkpoints."
+          variant={busy ? "loading" : "empty"}
+          title={busy ? "Loading agents" : "No durable Agents yet"}
+          description={
+            busy ? "Reading identities…" : "Complete a Build turn to create an identity."
+          }
         />
-      ) : null}
-
-      {sortedAgents.map((agent) => {
-        const plan = plans[agent.agentId];
-        const isSelected = selectedAgentId === agent.agentId;
-        const laneIds = agent.laneIds?.length ? agent.laneIds : agent.sessionId ? [agent.sessionId] : [];
-        const isCurrent = Boolean(activeLaneId && laneIds.includes(activeLaneId));
-        const ownedLanes = lanes.filter((lane) => lane.agent_id === agent.agentId);
-        const resumeAllowed = canResume(agent) && Boolean(agent.latestCheckpointId);
-        return (
-          <article
-            key={agent.agentId}
-            className={`panel-block persistent-agent-card ${isSelected ? "is-selected" : ""}`}
-            data-agent-id={agent.agentId}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <strong>{agent.agentId}</strong>
-              <span className={`agent-state ${agent.state}`}>{stateLabel(agent.state)}</span>
-            </div>
-            <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 4 }}>
-              {agent.model ?? (remoteStatus.connected ? "Remote coordinator" : "Model unavailable")} · {laneIds.length} {laneIds.length === 1 ? "Lane" : "Lanes"} · continuation {agent.continuationOrdinal} · updated {timeLabel(agent.updatedAt)}
-            </div>
-            {!remoteStatus.connected ? (
-              <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 3 }}>
-                Managed execution: {agent.spec?.managedExecution?.enabled ? "on" : "off"}
-                  {" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void api
-                        .persistentAgentSetManagedExecution(
-                          agent.agentId,
-                          !agent.spec?.managedExecution?.enabled,
-                        )
-                        .then(() => onRefresh());
-                    }}
-                  >
-                    {agent.spec?.managedExecution?.enabled ? "Disable" : "Enable"}
-                  </button>
-              </div>
-            ) : (
-              <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 3 }}>
-                Coordinator view · runtime routing and workspace details hidden
-              </div>
-            )}
-            {agent.workspace && !remoteStatus.connected && (
-              <div style={{ color: "var(--muted)", fontSize: 11, marginTop: 3, wordBreak: "break-word" }}>
-                {agent.workspace}
-              </div>
-            )}
-            {ownedLanes.length > 0 && (
-              <div
-                aria-label={`Lanes owned by ${agent.agentId}`}
-                style={{ color: "var(--muted)", fontSize: 11, marginTop: 4 }}
-              >
-                Lanes: {ownedLanes.slice(0, 3).map((lane) => lane.title).join(" · ")}
-                {ownedLanes.length > 3 ? ` · +${ownedLanes.length - 3} more` : ""}
-              </div>
-            )}
-            <div className="worktree-create-actions" style={{ marginTop: 7 }}>
-              {!isCurrent && !remoteStatus.connected && (
-                <button type="button" onClick={() => onOpenSession(agent)}>
-                  Open session
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={planBusy === agent.agentId}
-                onClick={() => void inspect(agent)}
-              >
-                {planBusy === agent.agentId ? "Inspecting…" : "Inspect checkpoint"}
-              </button>
-            </div>
-            {isSelected && plan && (
-              <div className="agent-checkpoint" style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 11, color: "var(--muted)" }}>
-                  Checkpoint {plan.checkpoint.ordinal} · {plan.checkpoint.reason.replaceAll("_", " ")} · parent run {plan.parentRunId}
-                </div>
-                <pre style={{ whiteSpace: "pre-wrap", maxHeight: 180, overflow: "auto" }}>
-                  {plan.checkpoint.contextSummary}
-                </pre>
-                <textarea
-                  aria-label={`Resume prompt for ${agent.agentId}`}
-                  placeholder="Instruction for the resumed agent…"
-                  value={prompts[agent.agentId] ?? ""}
-                  onChange={(event) =>
-                    setPrompts((current) => ({
-                      ...current,
-                      [agent.agentId]: event.target.value,
-                    }))
-                  }
-                  rows={3}
-                  disabled={resumeBusy === agent.agentId}
-                  style={{ width: "100%", resize: "vertical" }}
-                />
+      ) : (
+        <>
+          <input
+            type="search"
+            aria-label="Find agents"
+            value={query}
+            placeholder="Find by name, role or state…"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setChoice(null);
+            }}
+          />
+          <div className="op-roster" role="group" aria-label="Agent roster">
+            {visible.map((agent) => {
+              const count = agent.laneIds?.length ?? (agent.sessionId ? 1 : 0);
+              return (
                 <button
                   type="button"
-                  disabled={!resumeAllowed || !prompts[agent.agentId]?.trim() || resumeBusy === agent.agentId}
-                  onClick={() => void resume(agent)}
+                  key={agent.agentId}
+                  aria-pressed={current?.agentId === agent.agentId}
+                  onClick={() => setChoice(agent.agentId)}
                 >
-                  {resumeBusy === agent.agentId ? "Resuming…" : "Resume agent"}
+                  <AgentSignature id={agent.agentId} />
+                  <span>
+                    <strong>{nameOf(agent, remote)}</strong>
+                    <small>
+                      {agent.role || (!remote && agent.spec?.role) || "Build agent"} ·{" "}
+                      <span style={{ whiteSpace: "nowrap" }}>
+                        {count} {count === 1 ? "Lane" : "Lanes"}
+                      </span>
+                    </small>
+                  </span>
+                  <span className="op-badge" data-state={agent.state}>
+                    {stateLabel(agent.state)}
+                  </span>
                 </button>
-                {responses[agent.agentId] && (
-                  <pre style={{ whiteSpace: "pre-wrap", maxHeight: 180, overflow: "auto" }}>
-                    {responses[agent.agentId]}
-                  </pre>
-                )}
-              </div>
-            )}
-            {isSelected && planErrors[agent.agentId] && (
-              <div className="panel-block" role="alert" style={{ marginTop: 8 }}>
-                {planErrors[agent.agentId]}
-              </div>
-            )}
-          </article>
-        );
-      })}
+              );
+            })}
+          </div>
+          {current ? (
+            <article
+              ref={target}
+              tabIndex={-1}
+              data-agent-id={current.agentId}
+              aria-label="Agent details"
+              className="op-card persistent-agent-card is-selected"
+            >
+              <AgentDetail
+                agent={current}
+                host={props}
+                key={JSON.stringify([
+                  source,
+                  current.agentId,
+                  current.sessionId,
+                  current.latestCheckpointId,
+                  revision(current),
+                ])}
+              />
+            </article>
+          ) : (
+            <p role="status">
+              {visible.length
+                ? "The selected agent is unavailable. Choose another agent."
+                : "No matching agents."}
+            </p>
+          )}
+        </>
+      )}
+      {props.onConnectRemote && <ServiceControls {...props} key={source} />}
     </section>
   );
 }

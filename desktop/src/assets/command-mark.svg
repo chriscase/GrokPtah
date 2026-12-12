@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none" role="img">
+<title>GrokPtah</title>
+<defs>
+<linearGradient id="grokptah-0" x1=".1" y1="0" x2=".94" y2=".88">
+<stop stop-color="#b1fff3"/>
+<stop offset=".44" stop-color="#41ddcd"/>
+<stop offset="1" stop-color="#6d77ff"/>
+</linearGradient>
+</defs>
+<path fill="url(#grokptah-0)" fill-rule="evenodd" d="M20 1 36 10v18L20 38 4 28V10L20 1Zm0 6-10.8 6v12L20 31.7 30.8 25v-6.2l-6 3.5V26L20 29v-9.6l15.8-9.1-5 11.3v-8.7L20 7Z"/>
+<path d="m12 14 8-4.5 7.4 4.2-8 4.5z" fill="#9dfae3"/>
+<path d="m12 16.2 5.6 3.2V28L12 24.4z" fill="#4cc8cc"/>
+</svg>

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { commandLaunchEnabled } from "../lib/commandLaunch";
 import { errorActivity, idleActivity } from "../lib/activity";
 import { workListEntryToItem, type SessionTab } from "../lib/protocol";
 import { workBoardScopeKey, type WorkBoardScope, type WorkBoardView } from "../lib/workBoardController";
@@ -118,10 +119,13 @@ describe("CommandHome", () => {
     expect(dialog).not.toHaveTextContent(/PRIVATE/);
     expect(data.onOpenPanel).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Close Command Center" })).toHaveFocus();
-    for (let i = 0; i < 5; i++) await user.tab();
-    expect(screen.getByRole("button", { name: /Verify checkout/ })).toHaveFocus();
+    const decision = screen.getByRole("button", { name: /Verify checkout/ });
+    screen.getByRole("button", { name: "Run Inspector" }).focus();
+    await user.tab();
+    expect(decision).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(data.onOpenPanel).toHaveBeenCalledWith("work", "work-73");
+    await user.tab();
     await user.tab();
     expect(screen.getByRole("button", { name: /Interrupted turn/ })).toHaveFocus();
     await user.keyboard("{Enter}");
@@ -129,6 +133,31 @@ describe("CommandHome", () => {
     expect(data.onStartChat).not.toHaveBeenCalled();
     fireEvent(dialog, new Event("cancel"));
     expect(data.onClose).toHaveBeenCalledOnce();
+  });
+
+  it("opts into next launch, filters only the displayed data and allows a return to the old launch", async () => {
+    const user = userEvent.setup();
+    const data = props();
+    expect(commandLaunchEnabled()).toBe(false);
+    render(<CommandHome {...data} />);
+    await user.click(screen.getByRole("checkbox", { name: "Open on launch" }));
+    expect(commandLaunchEnabled()).toBe(true);
+    await user.keyboard("{Control>}k{/Control}");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    await user.keyboard("release notes{Enter}");
+    expect(screen.getByRole("button", { name: /Interrupted turn/ })).toHaveFocus();
+    expect(screen.queryByText(/Verify checkout/)).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.getByText(/Verify checkout/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Work queue" }));
+    expect(screen.queryByText("Review release notes")).not.toBeInTheDocument();
+    expect(screen.getByText(/1 loaded item · 0 running · 0 queued · 1 needing attention/)).toBeInTheDocument();
+    expect(screen.getByText(/Verify checkout/)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Open on launch" }));
+    expect(commandLaunchEnabled()).toBe(false);
+    expect(data.onOpenPanel).not.toHaveBeenCalled();
+    expect(data.onOpenLane).not.toHaveBeenCalled();
+    expect(data.onStartChat).not.toHaveBeenCalled();
   });
 
   it("keeps duplicate titles distinct and updates the open projection", async () => {

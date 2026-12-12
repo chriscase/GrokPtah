@@ -1,0 +1,88 @@
+.gp-routines {
+  border-top: 1px solid var(--studio-border);
+  margin-top: 18px;
+  padding-block: 16px;
+}
+.gp-routines,
+.gp-routines form,
+.gp-routines .rt-list,
+.gp-routines article.rt-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 9px;
+}
+.gp-routines .rt-card {
+  padding: 12px;
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius-lg);
+}
+.gp-routines .rt-card:is(details) {
+  padding-block: 2px;
+}
+.gp-routines form {
+  padding-bottom: 10px;
+}
+.gp-routines form label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+.gp-routines .rt-list {
+  max-height: 32vh;
+  overflow: auto;
+  padding: 3px;
+  gap: 4px;
+}
+.gp-routines .rt-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: left;
+  align-items: center;
+  column-gap: 6px;
+}
+.gp-routines .rt-list button[aria-pressed="true"] {
+  background: var(--studio-soft);
+  border-color: var(--studio-accent);
+}
+.gp-routines .rt-list small {
+  grid-column: 1/-1;
+  font-size: 11px;
+  color: var(--studio-muted);
+}
+.gp-routines .rt-schedule {
+  padding: 10px;
+  border-radius: var(--studio-radius-md);
+  background: linear-gradient(135deg, var(--studio-soft), var(--studio-bg));
+}
+.gp-routines .rt-schedule strong {
+  display: block;
+  font-size: 14px;
+  margin-block: 5px;
+}
+.gp-routines .rt-schedule p {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.gp-routines .rt-missed {
+  border-left: 2px solid var(--studio-accent);
+  padding-left: 10px;
+}
+.gp-routines h3 {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.gp-routines .rt-result summary > :is(span, code) {
+  display: block;
+  margin-top: 4px;
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+.gp-routines .op-caution .op-actions {
+  margin-top: 10px;
+}
+.gp-routines ol {
+  padding-left: 18px;
+  font-size: 11px;
+}
