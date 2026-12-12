@@ -2,7 +2,7 @@
 
 Start with [the 24-screen index](references/README.md) for full-size dark and light images, layout and interaction specifications, and acceptance criteria. The [Command Center](specs/grokptah.md#command) is a proposed entry into the existing Lane experience. The reference images use synthetic data. The real desktop keeps its existing startup behavior and offers the new view from the Lanes sidebar.
 
-See [the first desktop implementation](implementation/README.md) for the Lanes entry point, current component captures, verification and remaining work.
+See [the desktop implementation gallery](implementation/README.md) for the Lanes entry point, current component captures, verification and remaining work.
 
 [![GrokPtah Command Center design target](references/dark/command.webp)](specs/grokptah.md#command)
 
