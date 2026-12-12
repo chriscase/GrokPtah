@@ -1,9 +1,11 @@
 // npm run test:demo. Optional STUDIO_SCREENSHOT_DIR captures the sample screens.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { startDemo } from "./demo.mjs";
+import { writeStandalone } from "./demo-static.mjs";
 
 const { server, url } = await startDemo(0);
 const shots = process.env.STUDIO_SCREENSHOT_DIR;
@@ -27,12 +29,24 @@ try {
     executablePath: process.env.CHROMIUM_PATH ||
       (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
   });
+  await exercise(url, false);
+  await exercise((await writeStandalone()).href, true);
+  console.log("Loopback and offline file demos passed · sample navigation, patch, draft and isolation");
+} finally {
+  await browser?.close();
+  server.close();
+}
+
+async function exercise(url, offline, html) {
   const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC",
+    viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", locale: "en-US", timezoneId: "UTC", offline,
   });
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (entry) => { if (entry.type() === "error") errors.push(entry.text()); });
   page.on("download", () => errors.push("Unexpected download"));
+  if (offline) page.on("request", (request) => {
+    if (request.url() !== url) errors.push("External resource in standalone file " + request.url());
+  });
   await page.route("**/*", (route) => {
     const req = route.request();
     const favicon = req.resourceType() === "other" && /\/assets\/command-mark-[\w-]+\.svg$/.test(req.url());
@@ -48,9 +62,25 @@ try {
   const shot = async (name) => {
     assert.equal(await page.evaluate(() => document.body.scrollWidth > innerWidth), false);
     await page.mouse.move(2, 2);
-    if (shots) await page.screenshot({ path: join(shots, "gp-demo-" + name + ".png") });
+    if (shots && !offline) await page.screenshot({ path: join(shots, "gp-demo-" + name + ".png") });
   };
-  await page.goto(url);
+  if (html) {
+    await page.setContent(html);
+  } else {
+    try {
+      await page.goto(url);
+    } catch (error) {
+      if (!offline || !error.message.includes("ERR_BLOCKED_BY_ADMINISTRATOR")) throw error;
+      await page.close();
+      console.warn("Managed browser blocks file://. Testing the HTML in a fresh offline page.");
+      return exercise(url, true, await readFile(new URL(url), "utf8"));
+    }
+  }
+  if (offline) {
+    assert.equal(await page.locator('script[src], link[rel="stylesheet"], img:not([src^="data:"])').count(), 0);
+    assert.equal(await page.locator("style").count(), 1);
+    assert.deepEqual(errors, []);
+  }
   const home = page.getByRole("dialog", { name: "Command Center" });
   await home.getByText("Atlas", { exact: true }).waitFor();
   await home.getByText("run-184", { exact: true }).waitFor();
@@ -113,11 +143,9 @@ try {
   await click("Sample conversation");
   await detail.getByText("Operator", { exact: true }).waitFor();
   await click("Close");
-  assert.equal(await page.evaluate(() =>
-    localStorage.length || sessionStorage.length || "__TAURI_INTERNALS__" in window), false);
+  // setContent has an opaque origin and cannot read Web Storage.
+  assert.equal(await page.evaluate(() => "__TAURI_INTERNALS__" in window), false);
+  if (!html) assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
   assert.deepEqual(errors, []);
-  console.log("Browser demo passed · sample navigation, patch, draft and isolation");
-} finally {
-  await browser?.close();
-  server.close();
+  await page.close();
 }

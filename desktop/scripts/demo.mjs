@@ -11,7 +11,7 @@ const fromHere = (path) => fileURLToPath(new URL(path, import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 const preferredPort = 1432;
 
-export async function startDemo(port = preferredPort) {
+export async function buildDemo() {
   const bundle = await build({
     root: fromHere("../demo/"),
     configFile: false,
@@ -37,9 +37,13 @@ export async function startDemo(port = preferredPort) {
     ],
     build: { write: false, modulePreload: false },
   });
-  const assets = new Map(bundle.output.map((file) => [
+  return new Map(bundle.output.map((file) => [
     "/" + file.fileName, file.type === "chunk" ? file.code : file.source,
   ]));
+}
+
+export async function startDemo(port = preferredPort) {
+  const assets = await buildDemo();
   const server = createServer((request, response) => {
     const path = request.url === "/" ? "/index.html" : request.url;
     response.setHeader("Cache-Control", "no-store");
