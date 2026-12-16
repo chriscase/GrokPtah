@@ -18,10 +18,17 @@ mod events;
 mod exec_risk;
 mod gateway_config;
 pub mod grok_build;
+pub mod headless_port;
 mod hooks;
 mod host;
 mod host_helpers;
 mod host_runtime;
+mod stationarity;
+#[doc(hidden)]
+pub use stationarity::{
+    apply_durable_stationarity_stop, dispatch_may_retry_automatically, note_wait_witness,
+    wait_witness_observation, SessionStationaryStop, SessionWaitWitness, HOST_WAIT_DEADLINE_MS,
+};
 mod instance_lock;
 pub mod managed_provider;
 mod verified_change;
@@ -115,6 +122,15 @@ pub use gateway_config::{
     load as load_gateway_config, model_selection_key, parse_model_selection, CapabilitySource,
     ComputerUseTier, GatewayConfig, ModelCapabilities, ModelSelection, ProviderDeadlineClass,
     ProviderDialect, ProviderKind, ProviderModel, ProviderProfile, ProviderProfileUpdate,
+};
+pub use headless_port::{
+    orchestration_port, EffectAuthorization, HeadlessAgentPort, HeadlessAuthority, HostNegotiation,
+    OrchestrationAuthority, PortBinding, PortCancelReceipt, PortCancelView, PortDelivery,
+    PortDeliveryEvidence, PortError, PortErrorCode, PortEvent, PortEventKind, PortEventPage,
+    PortEventRange, PortEventsView, PortEvidenceGap, PortEvidenceSummary, PortExecutionMode,
+    PortHostKind, PortLimits, PortOperation, PortPrincipal, PortResult, PortReviewProjection,
+    PortRunOutcome, PortRunProjection, PortSubmitReceipt, PortSubmitRequest, PortSubmitView,
+    PortTier, HEADLESS_PORT_PROTOCOL_VERSION, HEADLESS_PORT_SCHEMA, MAX_PORT_EVENT_PAGE,
 };
 pub use isolation::prepare_isolation_cwd;
 pub use live_attestation::{
