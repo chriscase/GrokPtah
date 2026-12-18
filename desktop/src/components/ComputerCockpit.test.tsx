@@ -273,7 +273,7 @@ describe("ComputerCockpit", () => {
     expect(scope).toHaveTextContent("Lane Demo build");
     expect(scope).toHaveTextContent("Agent Ad hoc");
     expect(scope).toHaveTextContent("Runtime Local desktop · Connected");
-    expect(scope).toHaveTextContent("Workspace work / grokptah");
+    expect(scope).toHaveTextContent("Workspace grokptah");
     expect(scope).toHaveTextContent("Run No active Run");
   });
 
