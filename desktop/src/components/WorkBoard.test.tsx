@@ -105,6 +105,31 @@ describe("WorkBoard", () => {
     expect(onOpenRun).toHaveBeenCalledWith("run-12345678");
   });
 
+  it("reveals an explicit Command Center selection even when the same ID was filtered out", async () => {
+    const user = userEvent.setup();
+    const board = (request: number) => (
+      <WorkBoard
+        items={[item]}
+        selectedWorkId={item.workId}
+        revealRequest={request}
+        snapshot={snapshot}
+        scope={scope}
+        onRefresh={vi.fn()}
+        onSelect={vi.fn()}
+      />
+    );
+    const { rerender } = render(board(0));
+    for (const request of [1, 2]) {
+      await user.click(screen.getByRole("button", { name: "Completed" }));
+      rerender(board(request - 1)); // Ordinary poll updates preserve the operator's filter.
+      expect(screen.getByText("Nothing matches this filter")).toBeInTheDocument();
+      rerender(board(request));
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("heading", { name: item.objective })).toBeInTheDocument();
+      expect(screen.getByText("Attempt history")).toBeInTheDocument();
+    }
+  });
+
   it("renders a recoverable empty state", () => {
     render(
       <WorkBoard
@@ -167,6 +192,10 @@ describe("WorkBoard", () => {
         workId: "work-verified",
         workState: "awaiting_approval",
         candidateDigest: "sha256:candidate",
+        workRevision: 7,
+        sourceRevision: "abc123",
+        allowedFiles: ["src/ledger.rs"],
+        changedPaths: ["src/ledger.rs"],
         boundedDiff: "src/ledger.rs repaired",
         phases: {
           workerStopped: true,
@@ -187,12 +216,17 @@ describe("WorkBoard", () => {
         scope={scope}
         onRefresh={vi.fn()}
         onSelect={vi.fn()}
+        mutationsEnabled
         onVerifiedChange={onVerifiedChange}
       />,
     );
+    await user.click(screen.getByText("Verified change"));
     const prepare = screen.getByRole("button", { name: "Prepare" });
     expect(prepare).toBeDisabled();
     await user.type(screen.getByLabelText("Objective"), "Repair the balance pair");
+    expect(prepare).toBeDisabled();
+    await user.type(screen.getByLabelText("Allowed files"), "src/ledger.rs");
+    await user.type(screen.getByLabelText("Check profile"), "balance-regression");
     expect(prepare).toBeEnabled();
     await user.click(prepare);
     expect(onVerifiedChange).toHaveBeenCalledWith(
@@ -205,7 +239,7 @@ describe("WorkBoard", () => {
     await user.click(screen.getByRole("button", { name: "Apply exact candidate" }));
     expect(onVerifiedChange).toHaveBeenCalledWith(
       "apply",
-      expect.objectContaining({ workId: "work-verified", candidateDigest: "sha256:candidate" }),
+      expect.objectContaining({ workId: "work-verified", candidateDigest: "sha256:candidate", expectedRevision: 7 }),
     );
   });
 

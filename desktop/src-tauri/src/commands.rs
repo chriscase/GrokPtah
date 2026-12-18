@@ -373,8 +373,17 @@ pub async fn verified_change_apply(
     session_id: String,
     work_id: String,
     candidate_digest: String,
+    expected_revision: u64,
 ) -> Result<serde_json::Value, String> {
-    verified_change_review(&state, session_id, work_id, candidate_digest, true).await
+    verified_change_review(
+        &state,
+        session_id,
+        work_id,
+        candidate_digest,
+        expected_revision,
+        true,
+    )
+    .await
 }
 
 #[tauri::command]
@@ -383,8 +392,17 @@ pub async fn verified_change_discard(
     session_id: String,
     work_id: String,
     candidate_digest: String,
+    expected_revision: u64,
 ) -> Result<serde_json::Value, String> {
-    verified_change_review(&state, session_id, work_id, candidate_digest, false).await
+    verified_change_review(
+        &state,
+        session_id,
+        work_id,
+        candidate_digest,
+        expected_revision,
+        false,
+    )
+    .await
 }
 
 async fn verified_change_review(
@@ -392,6 +410,7 @@ async fn verified_change_review(
     session_id: String,
     work_id: String,
     candidate_digest: String,
+    expected_revision: u64,
     apply: bool,
 ) -> Result<serde_json::Value, String> {
     if candidate_digest.trim().is_empty() {
@@ -402,9 +421,10 @@ async fn verified_change_review(
         .get(candidate_digest.len().saturating_sub(16)..)
         .unwrap_or("digest");
     let request_id = format!(
-        "desktop-{}-{}-{}",
+        "desktop-{}-{}-{}-{}",
         if apply { "apply" } else { "discard" },
         work_id,
+        expected_revision,
         suffix
     );
     let auth = verified_change_auth();
@@ -416,7 +436,7 @@ async fn verified_change_review(
             &workspace,
             &work_id,
             &candidate_digest,
-            None,
+            Some(expected_revision),
         )
         .await
         .map_err(map_err)?;
@@ -428,7 +448,7 @@ async fn verified_change_review(
             &workspace,
             &work_id,
             &candidate_digest,
-            None,
+            Some(expected_revision),
         )
         .await
         .map_err(map_err)?;

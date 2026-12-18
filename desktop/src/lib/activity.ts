@@ -12,6 +12,8 @@ export type ActivityPhase =
 
 export interface ActivityState {
   phase: ActivityPhase;
+  /** The host transcript ended before the last turn completed. */
+  interrupted?: boolean;
   /** Short human label */
   label: string;
   /** Optional detail (tool name, thought snippet) */

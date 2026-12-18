@@ -70,7 +70,8 @@ export function codingWorktreeAffordances(
     settle &&
     hasDigest &&
     applyTarget.trim().length > 0 &&
-    expectedDigest.trim().length > 0;
+    expectedDigest.trim().length > 0 &&
+    expectedDigest.trim() === view.patchDigest;
   const closed = {
     canPause: false,
     canAccept: false,

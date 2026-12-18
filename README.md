@@ -1,250 +1,94 @@
 # GrokPtah
 
-**GrokPtah** is a local-first AI agent harness with a native desktop and an
-optional persistent service home. Run everything on one computer, or keep
-long-running agents on a private host and reconnect from multiple devices.
+**Run agents on your own computer or private server. See what they're working on and decide what to let through.**
 
-The name combines **Grok** (the agent lineage) with **Ptah** (Egyptian craftsman-creator), reflecting a tool meant for *building* software, not only chatting about it.
+[Try the demo](#quick-start) · [Run the desktop app](#run-the-desktop-app) · [Host a service](#keep-work-running) · [Tour the interface](storybook/implementation/README.md)
 
-| | |
-|--|--|
-| **Product** | GrokPtah desktop + persistent agent service |
-| **Origin** | Fork of [xai-org/grok-build](https://github.com/xai-org/grok-build) (Grok Build / SpaceXAI) |
-| **License** | [Apache License 2.0](LICENSE) |
-| **Repo** | [chriscase/GrokPtah](https://github.com/chriscase/GrokPtah) |
-| **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| **Dev setup** | [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md) |
+![GrokPtah Command Center in dark mode showing a checkout regression awaiting review, four agents and three open workspaces](storybook/implementation/command-dark.png)
 
----
+Give one agent a code review, ask another to gather material for a daily brief, then pick up an interrupted investigation. GrokPtah brings their conversations, pending requests and run history into one desktop app.
 
-## What is this?
-
-GrokPtah is a **local-first coding and persistent-agent harness** with two
-execution hosts plus the preserved upstream client:
-
-1. **Desktop app (primary interactive client and local host)** — a fullscreen
-   Tauri application with a React UI: sessions, streaming replies, tool cards,
-   permissions, plan mode, files/git, persistent agents, remote runs,
-   MCP/plugins/skills, and a multi-tab terminal.
-2. **Headless service (local or hosted persistent home)** — the same bridge
-   runtime and authenticated control plane without Tauri, suitable for a local
-   service or private VM that remains available while laptops are offline.
-3. **CLI / TUI (upstream path)** — the original terminal UI from Grok Build
-   (`xai-grok-pager`), still buildable for people who prefer the ratatui pager.
-
-A deployment has one authoritative durable home. Desktop and other authorized
-clients connect through the service protocol; they do not synchronize or
-concurrently write copies of `GROKPTAH_HOME`.
-
-The agent can read and edit files, search the codebase, run shell commands (with approval), and — when you provide an xAI API key — call live models for the reply. Shell tool runs stream into the UI as a **single live process** (the terminal attaches to that stream; it does not re-run the command).
-
----
-
-## Why this fork exists
-
-Upstream **Grok Build** is a strong terminal agent (ACP, tools, MCP, sessions).
-GrokPtah’s purpose is to take that lineage and ship a **native operator
-experience plus a durable agent runtime**:
-
-| Goal | Approach |
-|------|----------|
-| Desktop UX | Tauri 2 window + React/Vite UI (not a terminal skin) |
-| Simple process model | **In-process** agent host (`grokptah-agent-bridge`) — no second `grok agent stdio` child on the happy path |
-| Local or hosted home | The same runtime can be owned by the desktop or `grokptah-service`; remote devices remain scoped clients |
-| Keep the TUI | Upstream CLI packages remain independently buildable |
-| Own identity | Product name **GrokPtah**, own icons/about, **no** upstream xAI CLI auto-update prompts on desktop |
-
-This is **not** an official xAI product. It is a personal/community fork for desktop development under Apache-2.0.
-
----
-
-## Features (desktop)
-
-- **Chat** — multi-line composer, streaming assistant + thought chunks (Gemini-style fade-in), stop/cancel turn  
-- **Prompt steering** — queue, edit, reorder, steer a running Build without cancelling, or promote a prompt to run next ([details](docs/STEERING_PROMPTS.md))
-- **Parallel subagents** — mutating children use separate working folders by default (Git worktrees when available); plan/explore children share the project read-only ([details](docs/SUBAGENT_ISOLATION.md))
-- **Tools** — cards for read/search/edit/shell; permission modal (allow / deny / always)  
-- **Plan mode** — propose steps; accept or reject from the UI  
-- **Sessions** — separate **Builds** (coding agent) and **Chats** (plain Grok); multi-tab; full-screen browser (rename / delete / archive / folders / tags); durable under `~/.grokptah/`  
-- **Search** — hybrid **keyword + semantic (TF–IDF)** search across chats and builds (filter by kind, archive, folder, tag)  
-
-
-- **Project** — open folder (native dialog); rules discovery (`AGENTS.md`, etc.)  
-- **Files & git** — tree, fuzzy open, status/diff/stage/commit, worktree list, agent-edit diffs  
-- **Terminal** — interactive multi-tab PTY; tool shells attach to the **live** tool process stream  
-- **Extensibility** — MCP config under `~/.grokptah` / project `.mcp.json`; plugins & skills on disk; hooks config  
-- **Auth** — store an xAI API key in the OS keychain (or `XAI_API_KEY`); open console for keys  
-- **Settings** — model, effort, tool safety profile (soft agent gates, not OS sandbox), appearance, permission mode  
-
-Capability parity with the TUI is the target; the UI is desktop-native, not a pixel clone of the terminal theme.
-
-### Parity eval harness (#93)
-
-Offline smoke fixtures for the Build agent (no network) live in the bridge crate:
-
-```sh
-cd crates/codegen/grokptah-agent-bridge
-cargo test --test parity_eval -- --test-threads=1
-# Full suite (lib + lifecycle + parity):
-cargo test -- --test-threads=1
-```
-
-See [`docs/PARITY_EVALS.md`](docs/PARITY_EVALS.md) for fixture table, CI gating notes, and how to run a live CLI comparison when online.
-
----
+This guide covers the [Studio preview branch](https://github.com/chriscase/GrokPtah/pull/634). The screenshots use synthetic records in working interfaces. For design studies and upcoming changes, see the [Storybook handoff](storybook/README.md) and [delivery epic](https://github.com/chriscase/GrokPtah/issues/633).
 
 ## Quick start
 
-### Prerequisites (macOS)
-
-- **Rust** — version pinned in [`rust-toolchain.toml`](rust-toolchain.toml) (`rustup` installs it)  
-- **protoc** — e.g. `brew install protobuf`  
-- **Node.js 20+** — for the desktop UI  
-- **Xcode Command Line Tools** — for Tauri on macOS  
-
-Details: [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md).
-
-### Desktop (recommended)
+**Explore a checkout incident in your browser.** All you need is Git and [Node.js 24 LTS](https://nodejs.org/) with npm. The demo runs on your computer without a model account, Rust build or access to your projects.
 
 ```sh
-git clone https://github.com/chriscase/GrokPtah.git
+git clone --branch integrate/design-studio https://github.com/chriscase/GrokPtah.git
 cd GrokPtah/desktop
-npm install
-npm run tauri:dev
+npm ci
+npm run demo
 ```
 
-Package a macOS app (unsigned is fine for local use):
+Open the local URL printed in the terminal. To take the demo with you, run `npm run demo:static` instead and open `desktop/.demo/GrokPtah.html` in a browser. The single file includes the sample data and artwork.
+
+A sample agent has proposed a way to keep checkout from waiting indefinitely for a database connection.
+
+1. Select **Verify checkout pool regression**. Choose **Expand → Split** and compare the implementation with the test in the second file.
+2. Close the review and the request panel. Open **Atlas**, select **run-184** and expand **Usage & cost** to see what the run recorded.
+3. Return to **Command Center** and choose **Build an agent → Code review**. Set **Relative folder** to `src`, check the requested access, then select **Review proposal** to see what the agent would be allowed to read.
+
+| Inspect a change | Define a job |
+| --- | --- |
+| ![Split patch review with a proposed timeout and a separate test file](storybook/implementation/demo-patch.png) | ![Code review proposal with a folder, time and token limits, and requested reads](storybook/implementation/demo-builder.png) |
+
+The demo uses in-memory sample data. You can inspect work and edit a draft. Execution, approvals, file import and export are unavailable here. Use **Reset demo** to start over or Ctrl+C in the terminal to quit.
+
+## Run the desktop app
+
+Use the [checkout above](#quick-start). Install [Rust via rustup](https://rustup.rs/) for the [pinned toolchain](rust-toolchain.toml), the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and the Protocol Buffers compiler (`protoc`). On macOS, install the Xcode Command Line Tools and run `brew install protobuf`. See [developer setup](docs/DEV_SETUP.md) for build details.
+
+From the repository root, run the following. Skip `npm ci` if you already installed the demo dependencies.
 
 ```sh
 cd desktop
-npm run tauri:build
-# → desktop/src-tauri/target/release/bundle/macos/GrokPtah.app
-# → desktop/src-tauri/target/release/bundle/dmg/GrokPtah_*.dmg
+npm ci
+npm run tauri:dev
 ```
 
-On first use: **Open folder**, optionally **Save key** (xAI API key) or set `XAI_API_KEY`.
+1. Open a folder you trust. Select **Lanes → Command Center**. Enable **Open on launch** to return there after session restoration.
+2. For real runs, configure the built-in xAI connection with your API key or a supported Grok Build login. To use a compatible endpoint, go to **Settings → Auth → Model providers** and [add a profile](docs/PROVIDER_PROFILES.md).
+3. Start with a narrow task such as *“Read the checkout tests. Which one covers a full connection pool? Cite the file and leave it unchanged.”* Review permission requests and inspect the run before broadening access.
 
-### CLI / TUI (upstream-style)
+Provider calls, including live capability checks, may incur charges. [Access depends on the provider and product](docs/PROVIDER_PRODUCT_BOUNDARIES.md). A consumer subscription alone doesn't establish API access.
 
-```sh
-# from repo root
-cargo run -p xai-grok-pager-bin
-# release binary: target/release/xai-grok-pager
-# (official Grok Build installs ship this class of binary as `grok`)
-```
+## Features (desktop)
 
-```sh
-cargo check -p xai-grok-pager-bin
-```
+| When you want to… | Use |
+| --- | --- |
+| Find a conversation | **Command Center** groups open workspaces, called Lanes, alongside agents and requests. Press Ctrl+K or ⌘K to filter the current view. |
+| Understand an interruption | Open the **Run** to inspect its recorded events, permissions and usage. Missing prices or incomplete measurements remain visible. [Run records](docs/DURABLE_RUNS.md) |
+| Review proposed code | Open **Work** to inspect the candidate patch. For supported isolated changes, Apply and Discard recheck the reviewed content and Work revision. [Subagent working folders](docs/SUBAGENT_ISOLATION.md) |
+| Repeat a task | Inspect **Routines** and their activation history. The runtime can schedule work. Creating scheduled triggers in the desktop UI is still planned. [Routines and activations](docs/DURABLE_ROUTINES.md) |
+| Describe a new agent | **Build an agent** creates a disabled proposal you can review and export. Saving a proposal grants no access and starts no run. [Builder walkthrough](storybook/implementation/README.md) |
 
----
+## Bring an investigation into GrokPtah
 
-## How it fits together
+A team investigating checkout timeouts in [ContextDesk War Room](https://github.com/chriscase/ContextDesk/blob/integrate/design-studio/README.md#from-two-log-lines-to-a-team-decision) can export a question like *“What test would catch a slow connection pool before release?”* GrokPtah works independently of ContextDesk.
 
-```
-┌─────────────────────────────────────────────────────────┐
-│ Clients: desktop UI · MCP · future web/mobile           │
-└──────────────────────────┬──────────────────────────────┘
-                           │ typed IPC or authenticated protocol
-┌──────────────────────────▼──────────────────────────────┐
-│ Hosts: desktop/src-tauri or grokptah-service            │
-│ OS capabilities · configured roots · process lifecycle  │
-└──────────────────────────┬──────────────────────────────┘
-                           │ shared domain API
-┌──────────────────────────▼──────────────────────────────┐
-│ grokptah-agent-bridge                                   │
-│ sessions · finite runs · agents · memory · policy       │
-│ durable events · tools · review/promotion               │
-└─────────────────────────────────────────────────────────┘
+![Agent builder showing a reviewed case summary, remaining uncertainty and the proposed follow-up check](storybook/implementation/evidence.png)
 
-Separately (same monorepo root workspace):
+Try the [sample summary](desktop/scripts/fixtures/reviewed-evidence.json) in the **desktop app**. Choose **Build an agent → Import JSON**, review the observation and uncertainty, then choose **Use as draft**. Select a Lane and decide which reads to request. The summary stays separate from the agent's instructions.
 
-  cargo run -p xai-grok-pager-bin   → classic TUI client
-```
+This is a manual, unsigned file exchange. It provides no case access, automatic execution or return channel. [Read the handoff rules](storybook/implementation/README.md#import-a-reviewed-summary).
 
-Root [`Cargo.toml`](Cargo.toml) is largely **upstream-generated** — treat it as read-only. Desktop uses a **nested** Cargo workspace under `desktop/src-tauri` so GrokPtah can evolve without rewriting the monorepo root.
+## Keep work running
 
-Full design notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+The desktop can own the runtime locally. To keep it available after closing your laptop, run [grokptah-service](docs/HEADLESS_SERVICE.md) on an always-on machine and connect a client to that service.
 
----
-
-## Repository layout
-
-| Path | Role |
-|------|------|
-| `desktop/` | GrokPtah app — frontend + Tauri backend |
-| `crates/codegen/grokptah-agent-bridge/` | Shared runtime/domain layer used by both hosts |
-| `crates/codegen/grokptah-service/` | Standalone local/VM/private-cloud service host |
-| `crates/codegen/xai-grok-pager*` | Upstream TUI / pager |
-| `crates/codegen/xai-grok-shell` | Upstream agent runtime (CLI/ACP) |
-| `docs/` | Architecture and developer setup |
-| `~/.grokptah/` or `GROKPTAH_HOME` | The single owning process's durable home plus local configuration |
-
----
+- Use a separate `GROKPTAH_HOME` for the service. Only one runtime should own a home at a time.
+- Start with the authenticated loopback listener on `127.0.0.1:39200`. For remote clients, follow the service guide and protect the connection with a trusted tunnel or TLS.
+- Keep credentials and project contents out of public issues. Review tools, hooks and permissions before allowing unattended work.
 
 ## Development
 
-```sh
-# Desktop UI
-cd desktop
-npm run typecheck
-npm test
-npm run tauri:dev
+The desktop uses React and Tauri with a Rust runtime. For the upstream-style terminal interface, run `cargo run -p xai-grok-pager-bin` from the repository root. To verify the browser tour, run `npm run test:demo` from `desktop` with Playwright Chromium installed.
 
-# Agent bridge (from its crate directory)
-cd crates/codegen/grokptah-agent-bridge
-cargo test
-cargo check
+[Architecture](docs/ARCHITECTURE.md) · [Verification](docs/VERIFICATION.md) · [Evaluation harness](docs/PARITY_EVALS.md) · [Design references](storybook/references/README.md)
 
-# CLI package (repo root)
-cargo check -p xai-grok-pager-bin
-```
+## License and credits
 
-Prefer **per-crate** `cargo check` / `cargo test` targets; full-workspace builds of the upstream tree are large and slow.
+GrokPtah is an independent fork of [xAI's Grok Build](https://github.com/xai-org/grok-build), licensed under [Apache 2.0](LICENSE). The inherited [contribution](CONTRIBUTING.md) and [security](SECURITY.md) files describe upstream policies. Report fork-specific vulnerabilities privately to the fork maintainers.
 
-CI for desktop paths: [`.github/workflows/desktop.yml`](.github/workflows/desktop.yml).
-
----
-
-## Configuration & data
-
-| Item | Where |
-|------|--------|
-| API key | OS keychain (desktop “Save key”) or env `XAI_API_KEY` |
-| Optional API base | `XAI_API_BASE` (default `https://api.x.ai/v1`) |
-| MCP servers | `~/.grokptah/mcp.json`, project `.mcp.json` |
-| Plugins / skills | `~/.grokptah/plugins`, `~/.grokptah/skills` |
-| Hooks | `~/.grokptah/hooks.json` (and project overrides when present) |
-
-Desktop builds **do not** run the upstream xAI CLI auto-updater, so the app will not prompt you to replace GrokPtah with the official `grok` binary.
-
----
-
-## Status & roadmap
-
-This fork tracks a desktop **TUI feature-parity** milestone (chat, tools, sessions, files/git, terminal, MCP/plugins/skills, settings, packaging). See open/closed work on the repo’s [issues](https://github.com/chriscase/GrokPtah/issues) and [milestone](https://github.com/chriscase/GrokPtah/milestone/1).
-
-Known intentional limits (today):
-
-- Happy-path agent is the **bridge host** (local tools + optional live chat API), not a full embed of every upstream `xai-grok-shell` path.  
-- Auth is API-key oriented (keychain + console), not a full interactive OAuth product flow.  
-- Plugin “marketplace” is a **local catalog** on disk, not a remote store.  
-- Primary packaging target is **macOS**.
-
----
-
-## Contributing & security
-
-- GrokPtah is developed in this fork for desktop work.  
-- Upstream Grok Build’s [`CONTRIBUTING.md`](CONTRIBUTING.md) states that **xAI does not accept external PRs** on the original tree.  
-- Security reports: see [`SECURITY.md`](SECURITY.md). Prefer private disclosure for vulnerabilities.
-
----
-
-## License & credits
-
-- **First-party GrokPtah code** — Apache License 2.0 ([`LICENSE`](LICENSE)).  
-- **Upstream Grok Build** — same license family; © SpaceXAI / xAI and contributors.  
-- **Third-party** — [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES), [`third_party/NOTICE`](third_party/NOTICE), and crate-local notices under `crates/codegen/`.
-
-Grok Build is the foundation. GrokPtah is the desktop craft layer on top.
+[Third-party notices](THIRD-PARTY-NOTICES) · [Additional credits](third_party/NOTICE)

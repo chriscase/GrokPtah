@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" role="img">
+<title>Quill</title>
+<circle cx="22" cy="22" r="22" fill="#ffba73" opacity=".09"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(0 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(22.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(45 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(67.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(90 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(112.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(135 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(157.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(180 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(202.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(225 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(247.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(270 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(292.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(315 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+<ellipse cx="22" cy="17" rx="10" ry="7.25" transform="rotate(337.5 22 22)" fill="none" stroke="#ffba73" stroke-width="1" opacity=".86"/>
+</svg>

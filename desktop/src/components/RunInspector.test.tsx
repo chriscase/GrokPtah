@@ -1633,3 +1633,112 @@ describe("RunInspector", () => {
     });
   });
 });
+
+describe("Run inspector navigation and evidence", () => {
+  it("reveals an exact run without reviewing or replaying it", () => {
+    const onReview = vi.fn();
+    const onEvents = vi.fn();
+    render(
+      <RunInspector
+        runs={[run(), run({ runId: "target" })]}
+        onRefresh={vi.fn()}
+        {...actions}
+        onReview={onReview}
+        onEvents={onEvents}
+        reveal={{ id: "target", request: 1 }}
+      />,
+    );
+    expect(document.activeElement).toHaveAttribute("data-run-id", "target");
+    expect(onReview).not.toHaveBeenCalled();
+    expect(onEvents).not.toHaveBeenCalled();
+  });
+
+  it("blocks promotion and keep when a review differs from the recorded patch", async () => {
+    const isolated = run({
+      execution: {
+        mode: "isolated_worktree",
+        sourceWorkspace: "/tmp/demo",
+        executionWorkspace: "/tmp/check",
+        baseRevision: "base",
+        sourceFingerprint: "source",
+        finalFingerprint: "changed",
+        promotionState: "ready",
+        promotedAt: null,
+      },
+    });
+    render(<RunInspector runs={[isolated]} onRefresh={vi.fn()} {...actions} />);
+    fireEvent.click(screen.getByText("Review diff"));
+    expect(await screen.findByText(/patch differs/)).toBeTruthy();
+    expect(screen.queryByText("Apply exact reviewed patch")).toBeNull();
+    expect(screen.queryByText("Approve for promotion")).toBeNull();
+    expect(screen.queryByText("Keep for review")).toBeNull();
+  });
+});
+
+describe("Per-run usage", () => {
+  function metric(label: string) {
+    return screen.getByText(label, { selector: "dt" }).nextElementSibling;
+  }
+
+  it("shows the run's observed split, overage and unknown cost", () => {
+    const record = run({ bounds: { ...run().bounds, maxTotalTokens: 2 } });
+    render(<RunInspector runs={[record]} onRefresh={vi.fn()} {...actions} />);
+    fireEvent.click(screen.getByText("Usage & cost"));
+    expect(metric("Input tokens")).toHaveTextContent("1");
+    expect(metric("Output tokens")).toHaveTextContent("2");
+    expect(metric("Requests")).toHaveTextContent("1");
+    expect(metric("Run ceiling")).toHaveTextContent("2");
+    expect(metric("Remaining")).toHaveTextContent("0");
+    expect(metric("Cost")).toHaveTextContent("Unknown");
+    expect(screen.getByText(/over the run ceiling/)).toBeTruthy();
+  });
+
+  it("does not convert a legacy default of zero into measured usage", () => {
+    const record = run({
+      aggregates: {
+        ...run().aggregates,
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, requests: 0 },
+        usageComplete: undefined,
+      },
+      bounds: { ...run().bounds, maxTotalTokens: 500 },
+    });
+    render(<RunInspector runs={[record]} onRefresh={vi.fn()} {...actions} />);
+    expect(screen.getByText("Token usage unknown")).toBeTruthy();
+    expect(metric("Recorded total")).toHaveTextContent("Unknown");
+    expect(metric("Remaining")).toHaveTextContent("Unknown");
+    expect(metric("Cost")).toHaveTextContent("Unknown");
+  });
+
+  it("withholds remaining tokens until all provider requests reconcile", () => {
+    const record = run({ bounds: { ...run().bounds, maxTotalTokens: 500 } });
+    const pending = run({
+      ...record,
+      aggregates: { ...record.aggregates, usagePendingRequests: 1 },
+    });
+    const view = render(<RunInspector runs={[pending]} onRefresh={vi.fn()} {...actions} />);
+    fireEvent.click(screen.getByText("Usage & cost"));
+    expect(screen.getByText(/1 provider request is pending/)).toBeTruthy();
+    expect(metric("Remaining")).toHaveTextContent("Unknown");
+    view.rerender(<RunInspector runs={[record]} onRefresh={vi.fn()} {...actions} />);
+    expect(metric("Remaining")).toHaveTextContent("497");
+  });
+
+  it("shows only reported service counters and never infers a remote ceiling", () => {
+    const record = publicRemoteRun({ usageComplete: false });
+    render(<RunInspector runs={[record]} remote onRefresh={vi.fn()} {...actions} />);
+    expect(screen.getByText("3 tokens · partial")).toBeTruthy();
+    expect(metric("Recorded total")).toHaveTextContent("3");
+    expect(metric("Run ceiling")).toHaveTextContent("Unknown");
+    expect(metric("Cost")).toHaveTextContent("Unknown");
+    expect(screen.queryByText("Remaining")).toBeNull();
+  });
+});
+
+it("retains local live events on first mount and clears them when the scope changes", () => {
+  const liveEvents = { "desktop-run-1": eventPage.entries };
+  const props = { ...actions, onRefresh: vi.fn(), runs: [run()], liveEvents };
+  const view = render(<RunInspector {...props} scope={{ laneId: "session-1" }} />);
+  expect(screen.getByText(/Run timeline · 1 events/)).toBeTruthy();
+  view.rerender(<RunInspector {...props} scope={{ laneId: "other-session" }} />);
+  expect(screen.queryByText(/Run timeline/)).toBeNull();
+});
