@@ -37,7 +37,7 @@ describe("LaneContextHeader", () => {
     expect(screen.getByRole("heading", { name: "Stabilize retry queue" })).toBeTruthy();
     expect(screen.getByText("Ptah Refactorer")).toBeTruthy();
     expect(screen.getByText(/Local desktop.*Connected/)).toBeTruthy();
-    expect(screen.getByText("grokptah / crates / codegen")).toBeTruthy();
+    expect(screen.getByText("codegen")).toBeTruthy();
     expect(screen.getByText("Working")).toBeTruthy();
   });
 
