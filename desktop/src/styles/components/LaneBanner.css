@@ -1,0 +1,133 @@
+/* LaneBanner (W1-C). Tone colors the border, wash and mark; the title keeps
+   the normal text color. Uses existing tokens only. */
+
+.lane-banner {
+  --banner-tone: var(--state-info);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--banner-tone) 45%, var(--border-soft));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--banner-tone) 8%, var(--bg-panel));
+  color: var(--text);
+}
+
+.lane-banner--tone-info { --banner-tone: var(--state-info); }
+.lane-banner--tone-attention { --banner-tone: var(--state-attention); }
+.lane-banner--tone-danger { --banner-tone: var(--state-danger); }
+.lane-banner--tone-review { --banner-tone: var(--tool); }
+.lane-banner--tone-muted { --banner-tone: var(--state-neutral); }
+
+.lane-banner--tone-muted {
+  background: var(--bg-panel);
+}
+
+.lane-banner-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--banner-tone);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lane-banner-text {
+  flex: 1 1 24ch;
+  min-width: 0;
+}
+
+.lane-banner-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.lane-banner-preserved {
+  max-width: 74ch;
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.lane-banner-details {
+  margin-top: 0.4rem;
+  font-size: 11px;
+}
+
+.lane-banner-details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.lane-banner-details summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.lane-banner-details pre {
+  max-height: 120px;
+  margin: 0.35rem 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.lane-banner-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.lane-banner-action {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-width: 100%;
+}
+
+.lane-banner-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+
+.lane-banner-quiet:hover {
+  border-color: var(--border);
+  background: var(--hover);
+}
+
+.lane-banner-disabled-reason {
+  max-width: 28ch;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+@media (max-width: 880px) {
+  .lane-banner-actions {
+    flex: 1 1 100%;
+    padding-left: calc(1.35rem + 0.75rem);
+  }
+
+  .lane-banner-disabled-reason {
+    max-width: none;
+  }
+}
