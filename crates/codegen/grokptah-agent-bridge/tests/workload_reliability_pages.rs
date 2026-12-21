@@ -259,6 +259,19 @@ async fn bounded_pages_cover_small_lanes_and_reject_bad_continuations() {
         now,
     );
     plant(&lane.store, foreign);
+    // p0002 waits on a dependency outside the lane, so the first workload
+    // reconciliation pass moves it from Queued to Blocked. That changes the
+    // lane digest, and a continuation issued before the pass then refuses
+    // with `restart_required`. The background supervisor runs every 5s, so on
+    // a slow runner it could land in the middle of a traversal below (#640).
+    // Run the pass now: later passes find nothing to change.
+    lane.store.reconcile_workloads().unwrap();
+    assert_eq!(
+        lane.store.load_work_item("p0002").unwrap().unwrap().state,
+        WorkState::Blocked
+    );
+    let settled = lane.store.reconcile_workloads().unwrap();
+    assert_eq!(settled.blocked_items + settled.unblocked_items, 0);
 
     let ids = walk_ids(
         &mut lane.client,
@@ -316,9 +329,9 @@ async fn bounded_pages_cover_small_lanes_and_reject_bad_continuations() {
         "{graph}"
     );
 
-    // Limit 1 puts p0001 and its dependent p0002 on different pages. The
-    // workload supervisor reconciles every 5s, so this unchanged-lane check
-    // stays on two pages and does not race that pass.
+    // Limit 1 puts p0001 and its dependent p0002 on different pages. The lane
+    // was reconciled after planting, so a supervisor pass between pages
+    // changes nothing and the continuation stays valid.
     let graph_head = lane
         .client
         .call_tool(
