@@ -25,7 +25,7 @@ describe("LaneScopeLine", () => {
     expect(line).toHaveTextContent("Lane Gateway qualification");
     expect(line).toHaveTextContent("Agent Release Warden");
     expect(line).toHaveTextContent("Runtime Hosted service · Reconnecting");
-    expect(line).toHaveTextContent("Workspace srv / grokptah / gateway");
+    expect(line).toHaveTextContent("Workspace gateway");
     expect(line).toHaveTextContent("Run Queued · position 2");
   });
 

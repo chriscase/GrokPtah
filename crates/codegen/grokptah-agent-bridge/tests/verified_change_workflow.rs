@@ -1122,7 +1122,13 @@ async fn restart_at_admission_approval_and_apply_names_a_safe_action() {
         .unwrap_or_else(|error| panic!("approve start: {error}"));
     let approve_id = approved_start["workId"].as_str().unwrap().to_string();
     let awaiting = settle(&live.orch, &approve_id).await;
-    assert_eq!(awaiting["state"], "awaiting_approval");
+    // Name the outcome, not just the state: a flake here once settled in
+    // `review` with no other evidence in the CI log (#640).
+    assert_eq!(
+        awaiting["state"], "awaiting_approval",
+        "approve-cut settled outside approval; result: {}",
+        awaiting["result"]
+    );
     let approve_work = live
         .orch
         .store()

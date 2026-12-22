@@ -1,4 +1,5 @@
 import type { LaneSummary, RuntimeConnectionState, RuntimeTarget } from "../lib/protocol";
+import { workspaceDisplayName } from "../lib/workspaceDisplay";
 import { StateCard } from "./StateCard";
 
 export type LaneContextHeaderProps = {
@@ -37,11 +38,7 @@ export function runtimeConnectionLabel(value?: RuntimeConnectionState): string {
   }
 }
 
-export function workspaceDisplayName(path?: string | null): string {
-  if (!path) return "No workspace selected";
-  const parts = path.split(/[/\\]/).filter(Boolean);
-  return parts.slice(-3).join(" / ") || path;
-}
+export { workspaceDisplayName };
 
 function contextState(
   lane: LaneSummary | null,

@@ -102,6 +102,23 @@ async fn wait_for_file(path: &Path) {
     );
 }
 
+/// The journal writer queue holds 256 entries. Publishing pauses while more
+/// than this many are pending, which leaves room for the host's own events.
+const JOURNAL_BACKLOG_HEADROOM: usize = 64;
+
+/// Wait until the durable journal writer has at most `limit` entries pending.
+async fn wait_for_journal_backlog(bus: &grokptah_agent_bridge::EventBus, limit: usize) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+    while bus.journal_writer_backlog() > limit {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "durable journal writer still has {} pending entries after 60s",
+            bus.journal_writer_backlog()
+        );
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[allow(clippy::await_holding_lock)]
 async fn continuity_probe_is_evidence_first_and_recoverable() {
@@ -209,23 +226,33 @@ async fn continuity_probe_is_evidence_first_and_recoverable() {
     wait_for_file(&ready_file).await;
     // Fill the bounded live subscriber without overwhelming the durable
     // writer. The probe needs a subscriber lag, not a persistence gap: the
-    // latter is a distinct, correctly fail-closed condition that would make
-    // the follow-up durable read return cursor_expired.
+    // latter is a distinct, correctly fail-closed condition. A full writer
+    // queue records a permanent journal gap, and the durable read then hides
+    // every event after it, so `durableReadReconcilesGap` sees 0 events (#640).
+    let bus = host.event_bus();
     for index in 0..16_384 {
-        host.event_bus().publish(SessionUpdate::AgentMessageChunk {
+        bus.publish(SessionUpdate::AgentMessageChunk {
             session_id: gap_session.id,
             text: format!("continuity-gap-{index}"),
         });
         if index % 8 == 7 {
             // Keep the persistence writer ahead of its small queue while the
             // unread HTTP body continues to accumulate broadcast messages.
+            // A fixed pause alone is not enough on a slow disk: wait for the
+            // writer itself, so the flood never outruns it.
             tokio::time::sleep(Duration::from_millis(25)).await;
+            wait_for_journal_backlog(&bus, JOURNAL_BACKLOG_HEADROOM).await;
         }
     }
     // Let the durable writer drain before releasing the unread broadcast
     // subscriber. This separates live-subscriber recovery from a
     // durable-journal persistence failure.
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    wait_for_journal_backlog(&bus, 0).await;
+    assert_eq!(
+        bus.last_persistence_error(),
+        None,
+        "the flood outran the durable journal writer; the probe needs a live-subscriber lag, not a journal gap"
+    );
     std::fs::write(&release_file, "release").unwrap();
 
     let output = tokio::time::timeout(Duration::from_secs(120), child.wait_with_output())
