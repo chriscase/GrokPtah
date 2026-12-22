@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, SyncSender, TrySendError};
 use std::sync::{Arc, OnceLock};
 
@@ -77,6 +77,10 @@ pub struct EventBus {
     /// Per-bus gate so a test can fill the writer queue before the thread
     /// receives. Production leaves it open; the unpaused path is one load.
     journal_writer_gate: Arc<JournalWriterGate>,
+    /// Entries handed to the journal writer and not yet written. Shared by
+    /// every clone of this bus so a caller can see how far the durable writer
+    /// trails publication.
+    journal_backlog: Arc<AtomicUsize>,
 }
 
 thread_local! {
@@ -548,6 +552,7 @@ impl EventBus {
             ))),
             persist_root: Arc::new(Mutex::new(None)),
             journal_writer_gate: Arc::new(JournalWriterGate::open()),
+            journal_backlog: Arc::new(AtomicUsize::new(0)),
         }
     }
 
@@ -564,6 +569,17 @@ impl EventBus {
     #[doc(hidden)]
     pub fn release_journal_writer_for_test(&self) {
         self.journal_writer_gate.release();
+    }
+
+    /// Entries accepted by the durable journal writer queue that it has not
+    /// written yet. Zero when the bus has no durable journal.
+    ///
+    /// A producer that publishes in bulk can wait for this to fall before it
+    /// publishes more, so the bounded writer queue never fills. A full queue
+    /// records a permanent journal gap.
+    #[doc(hidden)]
+    pub fn journal_writer_backlog(&self) -> usize {
+        self.journal_backlog.load(Ordering::Acquire)
     }
 
     /// Register secrets that must never appear in the durable journal.
@@ -679,6 +695,7 @@ impl EventBus {
                 let persistence_error = self.persistence_error.clone();
                 let journal_gap = self.journal_gap.clone();
                 let writer_gate = self.journal_writer_gate.clone();
+                let writer_backlog = self.journal_backlog.clone();
                 let writer_path = path.clone();
                 let writer_gap_path = gap_path.clone();
                 let capacity = g.capacity;
@@ -696,6 +713,7 @@ impl EventBus {
                                 persistence_error,
                                 journal_gap,
                                 gate: writer_gate,
+                                backlog: writer_backlog,
                             },
                             durable_tail,
                             rx,
@@ -785,11 +803,25 @@ impl EventBus {
         }
         if let Some(persistence) = &g.persistence {
             let failure = match persistence.tx.lock().as_ref() {
-                Some(tx) => match tx.try_send(entry.clone()) {
-                    Ok(()) => None,
-                    Err(TrySendError::Full(_)) => Some(("journal writer queue is full", false)),
-                    Err(TrySendError::Disconnected(_)) => Some(("journal writer stopped", true)),
-                },
+                Some(tx) => {
+                    // Count before the send so the writer can never decrement
+                    // an entry that has not been counted yet.
+                    self.journal_backlog.fetch_add(1, Ordering::AcqRel);
+                    match tx.try_send(entry.clone()) {
+                        Ok(()) => None,
+                        Err(error) => {
+                            release_journal_backlog(&self.journal_backlog);
+                            match error {
+                                TrySendError::Full(_) => {
+                                    Some(("journal writer queue is full", false))
+                                }
+                                TrySendError::Disconnected(_) => {
+                                    Some(("journal writer stopped", true))
+                                }
+                            }
+                        }
+                    }
+                }
                 None => Some(("journal writer stopped", true)),
             };
             if let Some((detail, disconnected)) = failure {
@@ -1008,6 +1040,7 @@ struct JournalWriterContext {
     persistence_error: Arc<Mutex<Option<String>>>,
     journal_gap: Arc<Mutex<Option<(u64, u64)>>>,
     gate: Arc<JournalWriterGate>,
+    backlog: Arc<AtomicUsize>,
 }
 
 fn run_journal_writer(
@@ -1025,6 +1058,7 @@ fn run_journal_writer(
         persistence_error,
         journal_gap,
         gate,
+        backlog,
     } = context;
     let (path, gap_path, capacity) = (path.as_path(), gap_path.as_path(), *capacity);
     let persistence_error = persistence_error.as_ref();
@@ -1089,7 +1123,14 @@ fn run_journal_writer(
             &mut persisted_gap,
             persistence_error,
         );
+        release_journal_backlog(backlog);
     }
+}
+
+fn release_journal_backlog(backlog: &AtomicUsize) {
+    let _ = backlog.fetch_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
+        Some(pending.saturating_sub(1))
+    });
 }
 
 fn record_journal_gap(gap: &Mutex<Option<(u64, u64)>>, seq: u64) {
