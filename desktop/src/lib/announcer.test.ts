@@ -69,6 +69,46 @@ describe("createAnnouncer", () => {
     ]);
   });
 
+  it("drops a queued update when its key returns to the message last heard", () => {
+    announcer.announce({ message: "Running", key: "lane" });
+    announcer.announce({ message: "Disconnected", key: "lane" });
+    announcer.announce({ message: "Running", key: "lane" });
+    vi.runAllTimers();
+    expect(updates.map((s) => s.polite)).toEqual(["Running"]);
+  });
+
+  it("restores a queued message that its key returns to before it is heard", () => {
+    announcer.announce({ message: "First" });
+    announcer.announce({ message: "Running", key: "lane" });
+    announcer.announce({ message: "Disconnected", key: "lane" });
+    announcer.announce({ message: "Running", key: "lane" });
+    vi.runAllTimers();
+    expect(updates.map((s) => s.polite)).toEqual(["First", "Running"]);
+  });
+
+  it("lets an alert replace older queued text for the same key only", () => {
+    announcer.announce({ message: "First" });
+    announcer.announce({ message: "Running", key: "lane" });
+    announcer.announce({ message: "Queued", key: "other" });
+    announcer.announce({ message: "Approval needed", key: "lane", politeness: "assertive" });
+    vi.runAllTimers();
+    expect(updates.at(-1)).toEqual({ polite: "Queued", assertive: "Approval needed" });
+    expect(updates.map((s) => s.polite)).not.toContain("Running");
+  });
+
+  it.each(["polite", "assertive"] as const)(
+    "still speaks a message that an update (%s) replaced before it was heard",
+    (politeness) => {
+      announcer.announce({ message: "First" });
+      announcer.announce({ message: "Running", key: "lane" });
+      announcer.announce({ message: "Approval needed", key: "lane", politeness });
+      vi.advanceTimersByTime(1500);
+      announcer.announce({ message: "Running", key: "lane" });
+      vi.runAllTimers();
+      expect(updates.at(-1)?.polite).toBe("Running");
+    },
+  );
+
   it("does not extend the five-second window when dropping duplicates", () => {
     const event = { message: "Run finished" };
     announcer.announce(event);

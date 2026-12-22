@@ -40,6 +40,8 @@ export function createAnnouncer({
   const recent = new Map<string, number>();
   const queue = new Map<string | symbol, string>();
   const unkeyed: symbol[] = [];
+  /** Last message delivered for each caller key, at either priority. */
+  const heard = new Map<string, string>();
   const timers = new Map<Politeness | "queue", unknown>();
   let state: Regions = { polite: "", assertive: "" };
   let nextPoliteAt = -Infinity;
@@ -83,9 +85,23 @@ export function createAnnouncer({
     const [key, message] = queue.entries().next().value!;
     queue.delete(key);
     if (typeof key === "symbol") unkeyed.shift();
+    else heard.set(key, message);
     nextPoliteAt = time + minIntervalMs;
     deliver("polite", message);
     if (queue.size) drain();
+  }
+
+  function dedupeId(key: string | undefined, message: string) {
+    return JSON.stringify([key, message]);
+  }
+
+  /** Replace or drop a key's queued text. Unheard text must not count as said. */
+  function supersede(key: string, message: string | null) {
+    const queued = queue.get(key);
+    if (queued === message) return;
+    if (queued !== undefined) recent.delete(dedupeId(key, queued));
+    if (message === null) queue.delete(key);
+    else queue.set(key, message);
   }
 
   return {
@@ -97,23 +113,36 @@ export function createAnnouncer({
         if (time - timestamp < dedupeWindowMs) break;
         recent.delete(id);
       }
-      const id = JSON.stringify([key, message]);
-      if (recent.has(id)) return;
+      const id = dedupeId(key, message);
+      if (recent.has(id)) {
+        // The duplicate is still the key's latest state, so an older update
+        // waiting in the queue must not be spoken after it.
+        if (key !== undefined && queue.has(key)) {
+          supersede(key, heard.get(key) === message ? null : message);
+        }
+        return;
+      }
       recent.set(id, time);
 
       if (politeness === "assertive") {
+        if (key !== undefined) {
+          supersede(key, null);
+          heard.set(key, message);
+        }
         deliver("assertive", message);
         return;
       }
 
       // Map updates retain a key's original place. Each unkeyed item gets
       // a unique slot that cannot collide with caller-supplied strings.
-      const slot = key ?? Symbol();
-      if (typeof slot === "symbol") {
+      if (key !== undefined) {
+        supersede(key, message);
+      } else {
+        const slot = Symbol();
         unkeyed.push(slot);
         if (unkeyed.length > 3) queue.delete(unkeyed.shift()!);
+        queue.set(slot, message);
       }
-      queue.set(slot, message);
       drain();
     },
 
@@ -129,6 +158,7 @@ export function createAnnouncer({
       listeners.clear();
       recent.clear();
       queue.clear();
+      heard.clear();
       unkeyed.length = 0;
     },
   };
