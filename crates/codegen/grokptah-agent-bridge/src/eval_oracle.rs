@@ -488,8 +488,13 @@ edition = "2021"
             "src/lib.rs",
             "pub fn add(a: i32, b: i32) -> i32 { a + b }\n#[cfg(test)]\nmod tests { #[test] fn t() { assert_eq!(super::add(1,2), 3); } }\n",
         );
+        // CI exports RUSTC_WRAPPER=sccache, backed by a remote cache. A stalled
+        // cache request there can outlast the oracle timeout, so build this
+        // throwaway crate without the wrapper (an empty value disables it).
         let spec = SuccessSpec::Command {
             argv: vec![
+                "env".into(),
+                "RUSTC_WRAPPER=".into(),
                 "cargo".into(),
                 "test".into(),
                 "--manifest-path".into(),
