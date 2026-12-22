@@ -55,7 +55,18 @@ export function ConsequenceDialog({
       aria-busy={busy}
       onCancel={(event) => {
         event.preventDefault();
-        onCancel();
+        // Escape follows the Cancel button, which is disabled while busy. A
+        // cancel event that can't be prevented is reported by onClose instead.
+        if (!busy && event.cancelable) onCancel();
+      }}
+      onClose={(event) => {
+        // Chromium lets a repeated Escape close the dialog even though cancel
+        // was prevented. `open` still owns visibility, so show it again.
+        const dialog = event.currentTarget;
+        if (dialog.open || !dialog.isConnected) return;
+        dialog.showModal();
+        cancelRef.current?.focus();
+        if (!busy) onCancel();
       }}
     >
       <h2 id={titleId}>{title}</h2>

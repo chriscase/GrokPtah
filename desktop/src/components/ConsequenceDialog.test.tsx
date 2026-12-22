@@ -74,6 +74,30 @@ describe("ConsequenceDialog", () => {
     expect(dialog).toHaveAttribute("open");
   });
 
+  it("ignores Escape while busy, matching the disabled Cancel button", () => {
+    const actions = props();
+    render(<ConsequenceDialog {...actions} busy />);
+    const dialog = screen.getByRole("dialog");
+    const escape = new Event("cancel", { cancelable: true });
+    fireEvent(dialog, escape);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(actions.onCancel).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute("open");
+  });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])("stays open if the browser closes it natively (busy: %s)", (busy, cancels) => {
+    const actions = props();
+    render(<ConsequenceDialog {...actions} busy={busy} />);
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    dialog.close();
+    fireEvent(dialog, new Event("close"));
+    expect(dialog).toHaveAttribute("open");
+    expect(actions.onCancel).toHaveBeenCalledTimes(cancels);
+  });
+
   it("shows the proposed contract and blocks only confirmation until the reason clears", async () => {
     const user = userEvent.setup();
     const actions = props();
