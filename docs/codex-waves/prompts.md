@@ -1044,19 +1044,20 @@ wave: 2
 gates: 3
 status: planned
 track: Claude
-summary: D1 becomes the default work surface in the Command Center's visual language: a rail with Work / Lanes / Agents / Runtime, the focused Lane column, the Command Center linked to the new screens, and the DrawerDock every Wave 3 drawer mounts into.
-owns: desktop/src/shell/AppShell.tsx, desktop/src/shell/Sidebar.tsx, desktop/src/shell/LaneStage.tsx, desktop/src/shell/RightPanel.tsx, desktop/src/shell/DrawerDock.tsx, desktop/src/shell/navigation.ts, desktop/src/styles/app.css, desktop/src/components/CommandHome.tsx
+summary: The Command Center becomes the Home destination, and the shell takes its visual language: a rail with Home / Work / Lanes / Agents / Runtime, the focused Lane column, Home linked to the new screens, and the DrawerDock every Wave 3 drawer mounts into.
+owns: desktop/src/shell/AppShell.tsx, desktop/src/shell/Sidebar.tsx, desktop/src/shell/LaneStage.tsx, desktop/src/shell/RightPanel.tsx, desktop/src/shell/ShellOverlays.tsx, desktop/src/shell/DrawerDock.tsx, desktop/src/shell/navigation.ts, desktop/src/styles/app.css, desktop/src/components/CommandHome.tsx, desktop/src/lib/commandLaunch.ts, docs/codex-waves/contracts/shell-layout.md
 issue: 628
 ```
 
 Design-critical UI (Slice 2 shell), rewritten on Dec 23 for the Command Center (#634). It starts after Wave 2 merges and gates Wave 3.
 
-- **Rail.** Replace C1's segmented control with the rail from `storybook/specs/grokptah.md` ("Desktop frame"): a 222px navigation column, a 68px icon rail from 760 to 1119px of width with an expand action, and a 244px drawer below 760px. Destinations: Work, Lanes, Agents, Runtime, plus Command Center, which stays a modal that opens over the current destination. Turn the destinations flag on by default. The Sessions sidebar stays behind a compatibility flag until W4-D.
+- **Home destination (your decision, Dec 23).** The Command Center becomes the app's home screen, not a window over it. Add `"home"` to `Destination` in `navigation.ts` and make it the launch destination, which replaces the "Open on launch" checkbox. `CommandHome` renders in the stage as a screen instead of a `<dialog>`. Its own side navigation merges into the rail, and its "Back to workspace" button and its Esc handling go away. Moving it out of `ShellOverlays.tsx` updates the "Command Center and destinations" section of `contracts/shell-layout.md` in the same PR. Ctrl/Cmd+K search keeps working on the home screen. The Agent builder stays a page of Home.
+- **Rail.** Replace C1's segmented control with the rail from `storybook/specs/grokptah.md` ("Desktop frame"): a 222px navigation column, a 68px icon rail from 760 to 1119px of width with an expand action, and a 244px drawer below 760px. Destinations: Home (the Command Center), Work, Lanes, Agents and Runtime. Turn the destinations flag on by default. The Sessions sidebar stays behind a compatibility flag until W4-D.
 - **Tokens.** Move the shell frame, Lane column and right panel to the `--studio-*` roles under one `studio-ptah` root, with `app.css` keeping only legacy and global rules. `StateChip`, `RuntimeChip`, `LaneBanner` and `StateCard` get a studio-token mapping for the `--state-*` roles, so they look the same in both places. Check contrast in both themes against `storybook/design/TOKENS.md`.
-- **Command Center links.** "View all" on its Desktop Lanes page opens the Lanes screen, the Agent host line opens the Runtime screen, and its `laneStatus()` is replaced by `deriveLaneUiState` and `laneStateCopy`, so the state words match the rest of the app. It stays read-only.
+- **Home links.** "View all" on its Desktop Lanes page opens the Lanes screen, its Agents page links to the Agents destination, and the Agent host line opens the Runtime screen. Its `laneStatus()` is replaced by `deriveLaneUiState` and `laneStateCopy`, so the state words match the rest of the app. It stays read-only, and opening a Lane from it switches to Work.
 - **DrawerDock.** The contract every Wave 3 drawer mounts into: one drawer at a time per Lane, each scoped to an explicit Lane id, with a `LaneScopeLine` header, Escape closing it and returning focus, and its state kept across destination switches. Live regions stay outside any modal, because content behind a modal dialog is inert and is not announced.
-- **Evidence.** A `C4` scene of the frame at all three widths, and a before/after review under C7.
-- **Decision for you before C4 starts:** whether the Command Center becomes the default first screen (a "Home" destination) or stays a modal you open. This plan keeps it a modal, as C1 does.
+- **Evidence.** A `C4` scene of Home and the frame at all three widths, and a before/after review under C7.
+- **Wave 3 follow-up.** W3-G (Agents roster) is written after C4 merges, against Home's Agents page, so the two don't become two different rosters.
 
 ## C5 — Supervision mode contract
 
