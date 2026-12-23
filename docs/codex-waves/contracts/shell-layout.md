@@ -14,7 +14,7 @@ requests do not collide in one 5,400-line component.
 
 | Path | Purpose | Owner after C1 |
 |---|---|---|
-| `desktop/src/App.tsx` | Composition root only: `LiveAnnouncerProvider` + `AppShell` | C1, then C4 |
+| `desktop/src/App.tsx` | Composition root only: stylesheet order, `LiveAnnouncerProvider`, `AppShell` | C1, then C4 |
 | `desktop/src/shell/AppShell.tsx` | Frame: titlebar, left rail, stage, right panel, status bar, overlays | C1, then C4 |
 | `desktop/src/shell/useShellController.ts` | All app state, effects and bridge calls that lived in `App()` | C1, then C4. Codex stories never import it |
 | `desktop/src/shell/sessionUpdates.ts` | Pure transcript and tab reducers for bridge events | C1 |
@@ -64,6 +64,8 @@ Opening a Lane or starting a chat from it switches the destination to `work`.
   `studio-ptah` themselves, such as `RunInspector`.
 - Wave 1 components (`StateChip`, `RuntimeChip`, `LaneBanner`, `StateCard`,
   `ConsequenceDialog`) use `app.css` tokens and work in both places.
+- `App.tsx` pins the order of the stylesheets that came with the Command Center,
+  because some of them override each other. New stylesheets load after them.
 
 ## Navigation flag
 
@@ -146,12 +148,17 @@ export function LaneWorkspaceProvider(props: {
 }): JSX.Element;
 ```
 
+A Lane is **service-owned** when its `runtime_target` is set and is not
+`local_desktop`.
+
 What the actions do, beyond their names:
 
 - No action changes the destination. A screen that wants to show the Lane calls
   `setDestination("work")` after the action resolves.
 - `openLane` on a service-owned Lane selects it as the “Run on” target, as the
   Work panel already does. It never retargets the focused local Lane.
+- `openLane` and `inspectLane` resolve even if the Lane's workspace cannot be
+  activated. The Lane is then focused and `scopeBlockedReason` says why.
 - `inspectLane` focuses the Lane. For an archived Lane it leaves the desktop's
   live workspace alone.
 - `restoreLane` also opens the Lane, like Restore in the Lane header.
@@ -162,6 +169,9 @@ What the actions do, beyond their names:
 - `reconnectRemote` retries with the credentials the app still holds. After an
   explicit disconnect or a restart there are none, so it rejects and says to
   connect again in the Agents panel.
+
+`agentsById` holds the Agents of one host: the connected service, or else this
+desktop. An `agent_id` can therefore be missing from it; fall back to the id.
 
 What the signals mean:
 
@@ -225,6 +235,11 @@ export interface ComposerProps {
   onStop(): void;
 }
 ```
+
+With no Lane open, `switching` and `blocked` are true and the placeholder says
+“Switching Lane workspace…”. That is how the app behaved before C1. W2-B fixes it
+with the “no active Lane” reason; `useLaneWorkspace().scopeSwitching` is already
+false in that case.
 
 ### Right-panel tabs (W2-D)
 

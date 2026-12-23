@@ -37,14 +37,14 @@ describe("render isolation (#122)", () => {
   });
 
   it("App persists open tabs by id key only (no per-token disk)", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/openTabIdsKey/);
     expect(app).toMatch(/tabs\.map\(\(t\) => t\.id\)\.join/);
   });
 
   it("SessionPane props use stable id-based handlers (not zero-arg per-dock lambdas)", () => {
     const pane = readFileSync(join(root, "SessionPane.tsx"), "utf8");
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "LaneStage.tsx"), "utf8");
 
     // API: parent can pass focusSession / undockSession by reference
     expect(pane).toMatch(/onFocusSession:\s*\(sessionId:\s*string\)\s*=>\s*void/);
@@ -111,7 +111,7 @@ describe("jump to latest (#123)", () => {
 
 describe("compact stage layout", () => {
   it("keeps narrow-window rails out of the stage grid", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     const css = readFileSync(join(root, "..", "styles", "app.css"), "utf8");
 
     // Compact windows collapse both rails on first render; header controls can
@@ -137,12 +137,13 @@ describe("completion evidence", () => {
   });
 
   it("hydrates and guards turn-correlated evidence", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/sessionCompletionHistory/);
     expect(app).toMatch(/completionTurnId/);
-    expect(app).toMatch(/turn_started/);
-    expect(app).toMatch(/u\.turn_id/);
     expect(app).toMatch(/restoredCompletion/);
     expect(app).toMatch(/\.catch\(\(\) => \[\]\)/);
+    const updates = readFileSync(join(root, "..", "shell", "sessionUpdates.ts"), "utf8");
+    expect(updates).toMatch(/turn_started/);
+    expect(updates).toMatch(/u\.turn_id/);
   });
 });

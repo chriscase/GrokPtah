@@ -34,7 +34,7 @@ describe("light theme tokens (#133)", () => {
   });
 
   it("App applies data-theme from agent status appearance", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/document\.documentElement\.dataset\.theme/);
     expect(app).toMatch(/(?:st|effectiveStatus)\.appearance === ["']light["']/);
   });
@@ -54,7 +54,7 @@ describe("resume / continue (#38)", () => {
     const proto = readFileSync(join(root, "protocol.ts"), "utf8");
     expect(proto).toMatch(/cmd:\s*["']\/resume["']/);
     expect(proto).toMatch(/cmd:\s*["']\/continue["']/);
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/prompt === ["']\/continue["']/);
     expect(app).toMatch(/prompt === ["']\/resume["']/);
     expect(app).toMatch(/setSessionBrowserOpen\(true\)/);

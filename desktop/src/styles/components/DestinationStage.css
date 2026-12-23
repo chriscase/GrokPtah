@@ -1,0 +1,9 @@
+/* A screen shares the Lane column's grid cell and covers it. */
+.destination-stage {
+  grid-area: main;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+}

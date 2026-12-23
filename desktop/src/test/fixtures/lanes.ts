@@ -5,51 +5,9 @@
  * This file also runs in a real browser, so it must not import Vitest. Tests
  * that assert on an action pass their own `vi.fn()` as an override.
  */
-import type { LaneScope } from "../../components/LaneScopeLine";
 import type { LaneUiState } from "../../lib/laneState";
-import type {
-  DurableRunState,
-  LaneSummary,
-  PersistentAgent,
-  RemoteServiceStatus,
-} from "../../lib/protocol";
-
-// These four types copy docs/codex-waves/contracts/shell-layout.md. C1 replaces
-// them with imports from src/shell/ when it creates that folder.
-export type Destination = "work" | "lanes" | "agents" | "runtime";
-export type LoadStatus = "loading" | "ready" | "error";
-
-export interface LaneSignals {
-  latestRunState: DurableRunState | null;
-  queuedPosition: number | null;
-  pendingApprovals: number;
-  hasVerifiedCheckpoint: boolean;
-  streamStale: boolean;
-  busy: boolean;
-}
-
-export interface LaneWorkspace {
-  lanes: LaneSummary[];
-  lanesStatus: LoadStatus;
-  lanesError: string | null;
-  lanesErrorDetail: string | null;
-  agentsById: Record<string, PersistentAgent>;
-  remoteStatus: RemoteServiceStatus;
-  activeLaneId: string | null;
-  activeLane: LaneSummary | null;
-  activeScope: LaneScope;
-  scopeSwitching: boolean;
-  scopeBlockedReason: string | null;
-  signalsFor(laneId: string): LaneSignals;
-  refreshLanes(): Promise<void>;
-  openLane(laneId: string): Promise<void>;
-  inspectLane(laneId: string): Promise<void>;
-  archiveLane(laneId: string): Promise<void>;
-  restoreLane(laneId: string): Promise<void>;
-  chooseWorkspace(laneId: string): Promise<void>;
-  reconnectRemote(): Promise<void>;
-  setDestination(d: Destination): void;
-}
+import type { LaneSummary, PersistentAgent } from "../../lib/protocol";
+import type { LaneSignals, LaneWorkspace } from "../../shell/LaneWorkspaceContext";
 
 /** The capture tool pins the browser clock here, so relative times never drift. */
 export const FIXTURE_NOW = "2026-01-15T12:00:00.000Z";
@@ -271,6 +229,7 @@ export function makeLaneWorkspace(overrides: LaneWorkspaceOverrides = {}): LaneW
     },
     scopeSwitching: false,
     scopeBlockedReason: null,
+    scopeBlockedDetail: null,
     signalsFor: (laneId) => ({
       ...(fixtures.find(({ lane }) => lane.id === laneId)?.signals ?? makeLaneSignals()),
       ...signals[laneId],
