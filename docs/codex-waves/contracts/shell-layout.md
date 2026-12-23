@@ -124,8 +124,18 @@ to `PersistentAgent` in `desktop/src/lib/protocol.ts`; a missing value means
 
 ## Evidence harness (C2) hand-off
 
-C2 adds `npm run ux:capture -- --scene <id>` (from `desktop/`). It renders a
-scene from `desktop/evidence/ux/scenes/` with fixture data in headless Chromium
-on Linux at 1440×900 and 760×1000, dark and light, and writes PNGs to
+`npm run ux:capture -- --scene <id>` (from `desktop/`) renders a scene from
+`desktop/evidence/ux/scenes/` with fixture data in headless Chromium on Linux
+at 1440×900 and 760×1000, dark and light, and writes PNGs to
 `desktop/evidence-out/ux/<scene>/`. UI stories add their own scene file
-`desktop/evidence/ux/scenes/<story-id>.tsx` and attach the PNGs to the PR.
+`desktop/evidence/ux/scenes/<story-id>.tsx`, commit its PNGs and show them in
+the PR. How to write a scene: `desktop/evidence/ux/README.md`.
+
+C2 landed before C1, so two things are left for C1:
+
+- `desktop/src/test/fixtures/lanes.ts` declares its own copy of `Destination`,
+  `LoadStatus`, `LaneSignals` and `LaneWorkspace`. C1 deletes those copies and
+  imports the types from `desktop/src/shell/`.
+- Scenes that call `useLaneWorkspace()` need `LaneWorkspaceProvider`. Once it
+  exists, a scene wraps its frame in the provider with a `makeLaneWorkspace()`
+  value.

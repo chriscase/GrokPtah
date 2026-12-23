@@ -15,6 +15,7 @@
     "tauri:build": "tauri build",
     "verify:help-public": "npm run build && node scripts/verify-help-public.mjs",
     "build:help-evidence": "vite build --config evidence/vite.config.ts",
+    "ux:capture": "node evidence/ux/capture.mjs",
     "test:help-evidence-contract": "node --test scripts/help-evidence-contract.test.mjs",
     "verify:help-evidence-manifest": "node scripts/help-evidence-manifest.mjs",
     "build:public": "vite build --config vite.library.config.ts && tsc -p tsconfig.lib.json && node scripts/stage-public-package.mjs",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.2.0",
+    "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
