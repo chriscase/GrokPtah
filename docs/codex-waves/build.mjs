@@ -224,7 +224,7 @@ function transitMap() {
     const color = colorOf[st.meta.track];
     const s = st.meta.status;
     const fill = s === "merged" ? color : "var(--bg)";
-    const dash = s === "mapped" || s === "planned" ? ' stroke-dasharray="3 3"' : "";
+    const dash = s === "mapped" || s === "planned" || s === "held" ? ' stroke-dasharray="3 3"' : "";
     const r = s === "ready" || s === "in-progress" || s === "in-review" ? 9 : 7;
     parts.push(`<a href="#${st.id}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${color}" stroke-width="3"${dash}><title>${esc(`${st.id} · ${st.title} · ${s}`)}</title></circle>`);
     parts.push(`<text x="${p.x}" y="${p.y - 13}" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">${esc(st.id)}</text></a>`);
@@ -238,6 +238,7 @@ const STATUS = {
   "in-progress": "In progress",
   "in-review": "In review",
   merged: "Merged",
+  held: "Held, don't paste yet",
   blocked: "Blocked",
   planned: "Planned",
   mapped: "Mapped",
@@ -249,7 +250,11 @@ function storyCard(st) {
   const owns = list(st.meta.owns).map((o) => `<code>${esc(o)}</code>`).join(" ");
   const track = `<span class="track" style="--c:${colorOf[st.meta.track] === "currentColor" ? "var(--ink)" : colorOf[st.meta.track]}">${esc(st.meta.track)}</span>`;
   const issue = st.meta.issue ? `<a href="${issueUrl(st.meta.issue)}">#${esc(st.meta.issue)}</a>` : "";
-  const copy = hasPrompt
+  const copy = hasPrompt && st.meta.status === "merged"
+    ? `<span class="nocopy">Merged. The prompt below is kept for reference.</span>`
+    : hasPrompt && st.meta.status === "held"
+    ? `<span class="nocopy">Held until Gate ${st.wave} is met. Don't paste this prompt yet.</span>`
+    : hasPrompt
     ? `<button type="button" class="copy" data-id="${esc(st.id)}" aria-describedby="t-${esc(st.id)}">Copy prompt</button>`
     : `<span class="nocopy">${st.owner === "claude" ? "Claude does this" : `Prompt after Wave ${st.wave - 1} lands`}</span>`;
   const body = hasPrompt
@@ -356,6 +361,8 @@ nav.links a:hover{text-decoration:underline}
 .badge{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
 .b-ready{color:var(--red)}.b-merged{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .b-in-progress,.b-in-review{color:#1d4ed8}.b-blocked{color:#b45309}
+.b-held{color:#b45309;border-style:dashed}
+.gate.next{margin-top:16px;border-color:var(--red)}
 .b-planned,.b-mapped{color:var(--sub);border-style:dashed}
 .track{font-size:13px;display:inline-flex;align-items:center;gap:5px;color:var(--sub)}
 .track::before{content:"";width:18px;height:6px;border-radius:3px;background:var(--c)}
@@ -394,7 +401,8 @@ footer{color:var(--sub);font-size:14px}
 <body>
 <header class="band top"><div class="wrap">
 <h1>Codex handoff waves</h1>
-<p class="lede">${inline(plan.meta.title)}. <strong>Wave ${readyNow[0]?.wave ?? "–"} is ready: ${readyNow.length} Codex stories run in parallel</strong> once this plan merges to <code>${esc(BASE)}</code>; Claude runs ${claude.filter((c) => c.wave === (readyNow[0]?.wave ?? 1)).map((c) => esc(c.id)).join(", ")} alongside. Later waves are mapped, and their prompts are written after the earlier waves land.</p>
+<p class="lede">${inline(plan.meta.title)}. ${plan.meta.lede ? `<strong>${inline(plan.meta.lede)}</strong>` : `<strong>Wave ${readyNow[0]?.wave ?? "–"} is ready: ${readyNow.length} Codex stories run in parallel.</strong>`} Later waves are mapped, and their prompts are written after the earlier waves land.</p>
+${plan.meta.next ? `<div class="gate next"><strong>Your next step (as of ${esc(plan.meta.updated)}).</strong> ${inline(plan.meta.next)}</div>` : ""}
 <div class="figs">
 <div><b>${codexStories.length}</b><span>Codex stories in ${waves.length} waves</span></div>
 ${counts.map(([s, n]) => `<div><b>${n}</b><span>${esc(STATUS[s] ?? s)}</span></div>`).join("")}
@@ -403,7 +411,7 @@ ${counts.map(([s, n]) => `<div><b>${n}</b><span>${esc(STATUS[s] ?? s)}</span></d
 </div></header>
 <section class="band map"><div class="wrap"><figure style="margin:0">
 <div class="scroll">${transitMap()}</div>
-<figcaption>Each coloured line is a track of related stories; each column is a wave, entered through its gate. Solid rings are ready prompts, dashed rings are mapped or planned, filled dots are merged. The dashed Claude line runs alongside; a diamond on a gate marks the Claude story that must merge before that wave starts. Select a station to jump to its story.</figcaption>
+<figcaption>Each coloured line is a track of related stories; each column is a wave, entered through its gate. Solid rings are ready prompts, dashed rings are held, mapped or planned, filled dots are merged. The dashed Claude line runs alongside; a diamond on a gate marks the Claude story that must merge before that wave starts. Select a station to jump to its story.</figcaption>
 </figure></div></section>
 <nav class="links" aria-label="Sections"><a href="#rules">House rules</a><a href="#cleanup">Wave 0</a>${waves.map((w) => `<a href="#wave-${w.id}">Wave ${w.id}</a>`).join("")}<a href="#claude">Claude track</a><a href="#ownership">Ownership</a><a href="#defaults">Defaults</a></nav>
 <section class="band rules" id="rules"><div class="wrap">
@@ -416,7 +424,7 @@ ${counts.map(([s, n]) => `<div><b>${n}</b><span>${esc(STATUS[s] ?? s)}</span></d
 <h2>Wave 0 · Clean up stale PRs and branches</h2>
 <div class="gate"><strong>Before Gate 1.</strong> ${inline(cleanup.meta.gate ?? "")}</div>
 <div class="prompt">${md(cleanup.body)}</div>
-<p><a href="https://github.com/${REPO}/blob/claude/project-thread-t3nd81/docs/codex-waves/cleanup-inventory.md">Open the full inventory (every PR and branch)</a></p>
+<p><a href="https://github.com/${REPO}/blob/main/docs/codex-waves/cleanup-inventory.md">Open the full inventory (every PR and branch)</a></p>
 </div></section>
 ${waves.map(waveSection).join("\n")}
 <section class="band claude" id="claude"><div class="wrap">
