@@ -167,7 +167,7 @@ describe("RunInspector", () => {
     expect(scope).toHaveTextContent("Lane Gateway qualification");
     expect(scope).toHaveTextContent("Agent Release Warden");
     expect(scope).toHaveTextContent("Runtime Hosted service · Connected");
-    expect(scope).toHaveTextContent("Workspace srv / grokptah / gateway");
+    expect(scope).toHaveTextContent("Workspace gateway");
     expect(scope).toHaveTextContent("Run 1 durable Run");
   });
 

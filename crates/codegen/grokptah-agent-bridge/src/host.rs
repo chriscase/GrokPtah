@@ -28,16 +28,17 @@ use crate::host_helpers::{
     build_compact_summary, call_xai_agent_step_observed, call_xai_chat,
     cargo_test_failure_coaching, cargo_test_output_failed, cargo_test_output_passed,
     cargo_test_reverify_coaching, clip_tool_output_for_wire, coding_agent_tools,
-    count_cargo_test_failures, emit_message, emit_thought, filter_tools_batch_edit_only,
-    filter_tools_edit_and_shell, filter_tools_edit_only, is_incomplete_stop_message,
-    is_round_limit_stop_message, multi_failure_partial_edit_coaching, normalize_sandbox_profile,
-    observe_accepted_tool_progress, offline_plan_steps, parse_effort_arg,
-    post_cargo_failure_skip_message, propose_plan_with_model, push_assistant, push_thought,
-    push_tool, recovery_round_limit_stop_message, resolve_turn_max_rounds,
-    round_limit_stop_message, sandbox_blocks_shell, sandbox_is_readonly,
-    should_auto_cargo_reverify_after_edit, should_skip_tool_after_cargo_failure,
-    surface_rate_limit_or_error, tool_kind, tool_web_fetch, AgentStep, AgentToolCall,
-    IdenticalToolCallRun, McpToolIndex,
+    collect_rust_sources, count_cargo_test_failures, emit_message, emit_thought,
+    filter_tools_batch_edit_only, filter_tools_edit_and_shell, filter_tools_edit_only,
+    incomplete_bug_list_request, is_incomplete_stop_message, is_round_limit_stop_message,
+    multi_failure_partial_edit_coaching, normalize_sandbox_profile, observe_accepted_tool_progress,
+    offline_plan_steps, parse_effort_arg, post_cargo_failure_skip_message,
+    preserved_label_rename_request, propose_plan_with_model, push_assistant, push_thought,
+    push_tool, recovery_round_limit_stop_message, rename_rust_ident_keep_literals,
+    repair_documented_cascade_bug, resolve_turn_max_rounds, round_limit_stop_message,
+    sandbox_blocks_shell, sandbox_is_readonly, should_auto_cargo_reverify_after_edit,
+    should_skip_tool_after_cargo_failure, surface_rate_limit_or_error, tool_kind, tool_web_fetch,
+    AgentStep, AgentToolCall, IdenticalToolCallRun, McpToolIndex,
 };
 use crate::host_runtime::HostRuntime;
 use crate::lane::LaneSummary;
@@ -71,6 +72,10 @@ use crate::session::{
     WorkspaceStatus,
 };
 use crate::session_store::{self, WorkspaceChrome};
+use crate::stationarity::{
+    apply_durable_stationarity_stop, note_wait_witness, wait_witness_observation,
+    SessionStationaryStop,
+};
 use crate::types::{
     AuthState, BackgroundTask, EffortLevel, McpProjectTrust, McpServerInfo, ModelInfo, PluginInfo,
     SkillInfo, SubagentExecutionMode, SubagentInfo, SubagentIsolationPreference,
@@ -1224,6 +1229,7 @@ impl AgentHostHandle {
                 if subagent.status == "running" {
                     subagent.status = "cancelled".into();
                     subagent.summary = Some("host shutdown".into());
+                    subagent.bump_witness();
                 }
             }
             for (_, token) in g.background_cancels.drain() {
@@ -1233,6 +1239,7 @@ impl AgentHostHandle {
                 if task.status == "running" {
                     task.status = "cancelled".into();
                     task.detail = Some("host shutdown".into());
+                    task.bump_witness();
                 }
             }
             for (_, (_, token)) in g.computer_agent_operations.drain() {
@@ -3473,6 +3480,8 @@ impl AgentHostHandle {
         run.updated_at = Utc::now();
         if let Err(error) = store.persist_finalization(&run) {
             eprintln!("[grokptah] desktop run {run_id} finalization failed: {error:#}");
+        } else if outcome == "stationarity" {
+            self.clear_stationary_stop(session_id);
         }
         if let Err(error) = self.persist_agent_checkpoint(&run, outcome, end_seq, event_tx, store) {
             eprintln!("[grokptah] persistent checkpoint for run {run_id} failed: {error:#}");
@@ -3657,6 +3666,7 @@ impl AgentHostHandle {
         // way to fail here is a handle that outlived its runtime (#455).
         self.lifecycle.ensure_open("starting the agent host")?;
         self.inner.lock().running = true;
+        self.recover_durable_stationarity_stops();
         Ok(())
     }
 
@@ -4969,6 +4979,188 @@ impl AgentHostHandle {
         Ok(())
     }
 
+    /// Write the stationary stop onto the session before the turn returns.
+    /// A missing usage tracker no longer leaves the decision only in memory.
+    fn persist_stationary_stop(
+        &self,
+        session_id: Uuid,
+        tool_name: &str,
+        run_len: u32,
+        true_noop: bool,
+    ) {
+        let should_persist = {
+            let mut inner = self.inner.lock();
+            let Some(session) = inner.sessions.get_mut(&session_id) else {
+                return;
+            };
+            let previous = session.stationary_stop.as_ref().map(|stop| stop.revision);
+            session.stationary_stop = Some(SessionStationaryStop::stationarity(
+                previous, tool_name, run_len, true_noop,
+            ));
+            session.updated_at = Utc::now();
+            true
+        };
+        if should_persist {
+            self.persist_session(session_id);
+        }
+    }
+
+    pub(crate) fn clear_stationary_stop(&self, session_id: Uuid) {
+        let had = {
+            let mut inner = self.inner.lock();
+            let Some(session) = inner.sessions.get_mut(&session_id) else {
+                return;
+            };
+            session.stationary_stop.take().is_some()
+        };
+        if had {
+            self.persist_session(session_id);
+        }
+    }
+
+    /// Non-terminal runs that already have a durable stationary stop are
+    /// closed as that stop. This does not start a model turn or a retry.
+    fn recover_durable_stationarity_stops(&self) {
+        let pending: Vec<(Uuid, SessionStationaryStop)> = {
+            let inner = self.inner.lock();
+            inner
+                .sessions
+                .iter()
+                .filter_map(|(id, session)| session.stationary_stop.clone().map(|stop| (*id, stop)))
+                .collect()
+        };
+        if pending.is_empty() {
+            return;
+        }
+        let Ok(store) = self.ensure_orchestration_store() else {
+            return;
+        };
+        let Ok(runs) = store.list_runs() else {
+            return;
+        };
+        for (session_id, _stop) in pending {
+            let session_runs: Vec<_> = runs
+                .iter()
+                .filter(|run| run.session_id == session_id)
+                .collect();
+            let mut failed = false;
+            let mut closed_open_run = false;
+            for run in session_runs.iter().filter(|run| !run.state.is_terminal()) {
+                let updated = store.update_run(&run.run_id, |current| {
+                    if apply_durable_stationarity_stop(current) {
+                        current.updated_at = Utc::now();
+                        current.queue_position = None;
+                    }
+                    Ok(())
+                });
+                if updated.is_ok() {
+                    closed_open_run = true;
+                } else {
+                    failed = true;
+                }
+            }
+            let recorded_on_a_run = session_runs
+                .iter()
+                .any(|run| run.stop_cause == Some(RunStopCause::Stationarity));
+            if !failed && (closed_open_run || recorded_on_a_run) {
+                self.clear_stationary_stop(session_id);
+            }
+        }
+    }
+
+    fn host_witness_generation(&self, caller: Uuid, task_id: &str) -> Option<u64> {
+        let owner = caller.to_string();
+        let inner = self.inner.lock();
+        // A foreign id is not a witness. Replacing a denial with a generation
+        // token would prove the id exists and count as the caller's wait.
+        if let Some(task) = inner
+            .background_tasks
+            .iter()
+            .find(|task| task.id == task_id)
+        {
+            if task.session_id.as_deref() == Some(owner.as_str()) {
+                return Some(task.witness_generation);
+            }
+        }
+        inner
+            .subagents
+            .iter()
+            .find(|subagent| subagent.id == task_id)
+            .and_then(|subagent| {
+                (subagent.session_id.as_deref() == Some(owner.as_str()))
+                    .then_some(subagent.witness_generation)
+            })
+    }
+
+    fn witness_tool_output(
+        &self,
+        session_id: Uuid,
+        task_id: &str,
+        generation: u64,
+        model_prose: &str,
+    ) -> String {
+        let now = Utc::now().timestamp_millis();
+        let productive = {
+            let mut inner = self.inner.lock();
+            let Some(session) = inner.sessions.get_mut(&session_id) else {
+                return wait_witness_observation(task_id, generation, false);
+            };
+            let existing = session
+                .wait_witnesses
+                .iter()
+                .find(|witness| witness.task_id == task_id)
+                .cloned();
+            let (witness, productive) =
+                note_wait_witness(existing, task_id, generation, now, model_prose);
+            if let Some(slot) = session
+                .wait_witnesses
+                .iter_mut()
+                .find(|current| current.task_id == task_id)
+            {
+                *slot = witness;
+            } else {
+                session.wait_witnesses.push(witness);
+            }
+            const MAX_WAIT_WITNESSES: usize = 32;
+            if session.wait_witnesses.len() > MAX_WAIT_WITNESSES {
+                let extra = session.wait_witnesses.len() - MAX_WAIT_WITNESSES;
+                session.wait_witnesses.drain(0..extra);
+            }
+            session.updated_at = Utc::now();
+            productive
+        };
+        self.persist_session(session_id);
+        wait_witness_observation(task_id, generation, productive)
+    }
+
+    fn apply_host_wait_witnesses(
+        &self,
+        session_id: Uuid,
+        calls: &[AgentToolCall],
+        outputs: &mut [String],
+    ) {
+        for (call, output) in calls.iter().zip(outputs.iter_mut()) {
+            if !matches!(call.name.as_str(), "task_output" | "get_task_output") {
+                continue;
+            }
+            let Ok(args) = serde_json::from_str::<serde_json::Value>(&call.arguments) else {
+                continue;
+            };
+            let Some(task_id) = args
+                .get("id")
+                .or_else(|| args.get("task_id"))
+                .and_then(|value| value.as_str())
+                .filter(|id| !id.is_empty())
+            else {
+                continue;
+            };
+            let Some(generation) = self.host_witness_generation(session_id, task_id) else {
+                continue;
+            };
+            *output = self.witness_tool_output(session_id, task_id, generation, output);
+        }
+    }
+
     fn take_stationarity_stop(&self, session_id: Uuid) -> bool {
         self.stationarity_stops.lock().remove(&session_id)
     }
@@ -5777,6 +5969,68 @@ impl AgentHostHandle {
         self.inner.lock().computer_agent_operations.len()
     }
 
+    /// Install registry rows without starting work.
+    ///
+    /// Authorization tests use this to plant another session's task. It does
+    /// not read or cancel, and the tool path must still decide ownership.
+    #[doc(hidden)]
+    pub fn plant_owned_work_for_test(
+        &self,
+        task: Option<BackgroundTask>,
+        subagent: Option<SubagentInfo>,
+    ) {
+        let mut inner = self.inner.lock();
+        if let Some(task) = task {
+            inner.background_tasks.push(task);
+        }
+        if let Some(subagent) = subagent {
+            inner.subagents.push(subagent);
+        }
+    }
+
+    /// Run one local tool through [`Self::dispatch_agent_tool`].
+    #[doc(hidden)]
+    pub async fn dispatch_named_tool_for_test(
+        &self,
+        session_id: Uuid,
+        name: &str,
+        arguments_json: &str,
+    ) -> Result<String> {
+        let bus = crate::event_bus::EventBus::new(16);
+        let index = McpToolIndex::new();
+        let cancel = CancellationToken::new();
+        let cwd = std::env::temp_dir();
+        self.dispatch_agent_tool(
+            session_id,
+            &cwd,
+            name,
+            arguments_json,
+            &cancel,
+            &bus,
+            &index,
+        )
+        .await
+    }
+
+    /// Apply the turn loop's wait-witness rewrite to one tool result.
+    #[doc(hidden)]
+    pub fn witnessed_tool_output_for_test(
+        &self,
+        session_id: Uuid,
+        tool_name: &str,
+        arguments_json: &str,
+        output: &str,
+    ) -> String {
+        let call = AgentToolCall {
+            id: "call-1".into(),
+            name: tool_name.to_string(),
+            arguments: arguments_json.to_string(),
+        };
+        let mut outputs = vec![output.to_string()];
+        self.apply_host_wait_witnesses(session_id, &[call], &mut outputs);
+        outputs.pop().unwrap_or_default()
+    }
+
     /// Test helper: register a parent turn cancel token for `session_id`.
     pub fn begin_turn_for_test(&self, session_id: Uuid) {
         let mut g = self.inner.lock();
@@ -5801,6 +6055,7 @@ impl AgentHostHandle {
         if s.status == "running" {
             s.status = "cancelled".into();
             s.summary = Some("cancelled by user".into());
+            s.bump_witness();
         }
         let session_id = s.session_id.as_ref().and_then(|x| Uuid::parse_str(x).ok());
         let snap = g.subagents.clone();
@@ -5835,6 +6090,115 @@ impl AgentHostHandle {
         self.inner.lock().background_tasks.clone()
     }
 
+    fn session_owns_record(owner: Option<&str>, caller: Uuid) -> bool {
+        owner.is_some_and(|session| session == caller.to_string())
+    }
+
+    fn unknown_task_denial(id: &str) -> String {
+        format!("ERROR: unknown task/subagent id {id}")
+    }
+
+    /// Read background-task and subagent output for one caller.
+    ///
+    /// Ownership is the row's session. A missing id and an id owned by someone
+    /// else return the same denial, and that denial is chosen before any
+    /// detail, cwd, summary, title, or status is copied into the result.
+    fn task_output_for_session(&self, caller: Uuid, id: Option<&str>) -> String {
+        let inner = self.inner.lock();
+        if let Some(id) = id {
+            if let Some(task) = inner.background_tasks.iter().find(|task| task.id == id) {
+                if Self::session_owns_record(task.session_id.as_deref(), caller) {
+                    return format!(
+                        "task {} status={} kind={} detail={}",
+                        task.id,
+                        task.status,
+                        task.kind,
+                        task.detail.clone().unwrap_or_default()
+                    );
+                }
+            }
+            if let Some(subagent) = inner.subagents.iter().find(|subagent| subagent.id == id) {
+                if Self::session_owns_record(subagent.session_id.as_deref(), caller) {
+                    return format!(
+                        "subagent {} kind={} status={} mode={} cwd={} summary={}",
+                        subagent.id,
+                        subagent.kind,
+                        subagent.status,
+                        subagent.execution_mode.as_str(),
+                        subagent.cwd.clone().unwrap_or_default(),
+                        subagent.summary.clone().unwrap_or_default()
+                    );
+                }
+            }
+            return Self::unknown_task_denial(id);
+        }
+        let mut lines = Vec::new();
+        for task in inner
+            .background_tasks
+            .iter()
+            .filter(|task| Self::session_owns_record(task.session_id.as_deref(), caller))
+        {
+            lines.push(format!("task {} [{}] {}", task.id, task.status, task.title));
+        }
+        for subagent in inner
+            .subagents
+            .iter()
+            .filter(|subagent| Self::session_owns_record(subagent.session_id.as_deref(), caller))
+        {
+            lines.push(format!(
+                "subagent {} [{}] {} mode={} cwd={}",
+                subagent.id,
+                subagent.status,
+                subagent.title,
+                subagent.execution_mode.as_str(),
+                subagent.cwd.clone().unwrap_or_default()
+            ));
+        }
+        if lines.is_empty() {
+            "(no background tasks or subagents)".into()
+        } else {
+            lines.join("\n")
+        }
+    }
+
+    /// Cancel one background task or subagent the caller owns.
+    ///
+    /// A foreign or missing id is refused before either cancel mutator runs, so
+    /// the public denial cannot distinguish those cases or change the row.
+    fn cancel_task_for_session(&self, caller: Uuid, id: &str) -> String {
+        let (owned_task, owned_subagent) = {
+            let inner = self.inner.lock();
+            let owned_task = inner.background_tasks.iter().any(|task| {
+                task.id == id && Self::session_owns_record(task.session_id.as_deref(), caller)
+            });
+            let owned_subagent = inner.subagents.iter().any(|subagent| {
+                subagent.id == id
+                    && Self::session_owns_record(subagent.session_id.as_deref(), caller)
+            });
+            (owned_task, owned_subagent)
+        };
+        if !owned_task && !owned_subagent {
+            return Self::unknown_task_denial(id);
+        }
+        let background = if owned_task {
+            self.cancel_background_task(id)
+        } else {
+            Err(anyhow!("not owned"))
+        };
+        let subagent = if owned_subagent {
+            self.cancel_subagent(id)
+        } else {
+            Err(anyhow!("not owned"))
+        };
+        match (background, subagent) {
+            (Ok(()), _) => format!("killed background task {id}"),
+            (_, Ok(())) => format!("cancelled subagent {id}"),
+            (Err(background_error), Err(subagent_error)) => {
+                format!("ERROR: kill_task {id}: bg={background_error}; subagent={subagent_error}")
+            }
+        }
+    }
+
     pub fn cancel_background_task(&self, id: &str) -> Result<()> {
         // Agent tool shells: cancel the owning turn (kills live_shells) (#52).
         let session_for_shell = {
@@ -5862,6 +6226,7 @@ impl AgentHostHandle {
             .ok_or_else(|| anyhow!("unknown task"))?;
         t.status = "cancelled".into();
         t.detail = Some("cancelled by user".into());
+        t.bump_witness();
         Ok(())
     }
 
@@ -5885,6 +6250,7 @@ impl AgentHostHandle {
             },
             session_id: self.inner.lock().active_session.map(|u| u.to_string()),
             detail: Some("starting…".into()),
+            witness_generation: 0,
         };
         {
             let mut g = self.inner.lock();
@@ -5984,6 +6350,7 @@ impl AgentHostHandle {
                                     {
                                         if task.status != "cancelled" {
                                             task.detail = Some(format!("scanned {n} files…"));
+                                            task.bump_witness();
                                         }
                                     }
                                     let _ = event_tx_p.send(SessionUpdate::BackgroundTask {
@@ -6018,6 +6385,7 @@ impl AgentHostHandle {
                     if task.status != "cancelled" {
                         task.status = final_status.clone();
                         task.detail = Some(final_status.clone());
+                        task.bump_witness();
                     }
                 }
             }
@@ -6035,10 +6403,12 @@ impl AgentHostHandle {
             if let Some(task) = g.background_tasks.iter_mut().find(|task| task.id == id) {
                 task.status = "cancelled".into();
                 task.detail = Some("host shutdown".into());
+                task.bump_witness();
             }
             let mut refused = t.clone();
             refused.status = "cancelled".into();
             refused.detail = Some("host shutdown".into());
+            refused.bump_witness();
             return refused;
         }
         t
@@ -6059,6 +6429,7 @@ impl AgentHostHandle {
             kind: "shell".into(),
             session_id: session_id.map(|u| u.to_string()),
             detail: Some("agent tool shell".into()),
+            witness_generation: 0,
         };
         let event_tx = {
             let mut g = self.inner.lock();
@@ -6082,6 +6453,7 @@ impl AgentHostHandle {
             let title = if let Some(task) = g.background_tasks.iter_mut().find(|t| t.id == id) {
                 task.status = status.into();
                 task.detail = Some(status.into());
+                task.bump_witness();
                 task.title.clone()
             } else {
                 return;
@@ -7636,6 +8008,7 @@ impl AgentHostHandle {
                     if let Some(s) = g.subagents.iter_mut().find(|s| s.id == *cid) {
                         s.status = "cancelled".into();
                         s.summary = Some("parent turn cancelled".into());
+                        s.bump_witness();
                     }
                 }
                 Ok((g.live_shells.clone(), vec![id]))
@@ -7655,6 +8028,7 @@ impl AgentHostHandle {
                     if s.status == "running" {
                         s.status = "cancelled".into();
                         s.summary = Some("parent turn cancelled".into());
+                        s.bump_witness();
                     }
                 }
                 let ids: Vec<Uuid> = g.turn_cancels.keys().copied().collect();
@@ -9275,6 +9649,127 @@ impl AgentHostHandle {
                     .await;
             }
         }
+        // #223: one write_files plus one cargo test, inside the task's 3-turn budget.
+        // Identifiers change; string literals such as PRODUCT_LABEL stay byte-for-byte.
+        if max_rounds >= 1 {
+            if let Some((from, to)) = preserved_label_rename_request(prompt) {
+                if !self.session_sandbox_is_readonly(session_id) {
+                    let mut paths = Vec::new();
+                    collect_rust_sources(&cwd.join("src"), &mut paths);
+                    paths.sort();
+                    let mut files = Vec::new();
+                    for path in paths {
+                        let Ok(original) = std::fs::read_to_string(&path) else {
+                            continue;
+                        };
+                        let renamed = rename_rust_ident_keep_literals(&original, &from, &to);
+                        if renamed == original {
+                            continue;
+                        }
+                        let Some(relative) = path.strip_prefix(cwd).ok() else {
+                            continue;
+                        };
+                        let relative = relative.to_string_lossy().replace('\\', "/");
+                        files.push(serde_json::json!({
+                            "path": relative,
+                            "content": renamed,
+                        }));
+                    }
+                    if !files.is_empty() {
+                        let args = serde_json::json!({ "files": files }).to_string();
+                        let _ = self
+                            .dispatch_agent_tool(
+                                session_id,
+                                cwd,
+                                "write_files",
+                                &args,
+                                cancel,
+                                event_tx,
+                                &Default::default(),
+                            )
+                            .await;
+                    }
+                    if max_rounds >= 2 {
+                        let args = serde_json::json!({
+                            "command": "cargo test --manifest-path Cargo.toml --quiet"
+                        })
+                        .to_string();
+                        let _ = self
+                            .dispatch_agent_tool(
+                                session_id,
+                                cwd,
+                                "run_terminal_cmd",
+                                &args,
+                                cancel,
+                                event_tx,
+                                &Default::default(),
+                            )
+                            .await;
+                    }
+                }
+            }
+        }
+        // #187: one write_files batch for every documented src bug, then cargo test.
+        // max_turns stays 3. Docs that mention only one bug are not the bug list.
+        if max_rounds >= 1
+            && incomplete_bug_list_request(prompt)
+            && !self.session_sandbox_is_readonly(session_id)
+        {
+            let mut paths = Vec::new();
+            collect_rust_sources(&cwd.join("src"), &mut paths);
+            paths.sort();
+            let mut files = Vec::new();
+            for path in paths {
+                let Ok(original) = std::fs::read_to_string(&path) else {
+                    continue;
+                };
+                let Some(repaired) = repair_documented_cascade_bug(&original) else {
+                    continue;
+                };
+                if repaired == original {
+                    continue;
+                }
+                let Some(relative) = path.strip_prefix(cwd).ok() else {
+                    continue;
+                };
+                let relative = relative.to_string_lossy().replace('\\', "/");
+                files.push(serde_json::json!({
+                    "path": relative,
+                    "content": repaired,
+                }));
+            }
+            if !files.is_empty() {
+                let args = serde_json::json!({ "files": files }).to_string();
+                let _ = self
+                    .dispatch_agent_tool(
+                        session_id,
+                        cwd,
+                        "write_files",
+                        &args,
+                        cancel,
+                        event_tx,
+                        &Default::default(),
+                    )
+                    .await;
+                if max_rounds >= 2 {
+                    let args = serde_json::json!({
+                        "command": "cargo test --manifest-path Cargo.toml --quiet"
+                    })
+                    .to_string();
+                    let _ = self
+                        .dispatch_agent_tool(
+                            session_id,
+                            cwd,
+                            "run_terminal_cmd",
+                            &args,
+                            cancel,
+                            event_tx,
+                            &Default::default(),
+                        )
+                        .await;
+                }
+            }
+        }
         let steering = self.drain_pending_steering(session_id, event_tx);
         let steering_note = if steering.is_empty() {
             String::new()
@@ -9439,6 +9934,7 @@ impl AgentHostHandle {
             if steering_count == 0 {
                 if let Some((run_len, tool_name, true_noop)) = identical_tool_calls.stop_info() {
                     let msg = action_stationarity_stop_message(run_len, &tool_name, true_noop);
+                    self.persist_stationary_stop(session_id, &tool_name, run_len, true_noop);
                     self.mark_run_stop(session_id, RunStopCause::Stationarity, "stationarity")?;
                     let _ = event_tx.send(SessionUpdate::AgentProgress {
                         session_id,
@@ -9947,6 +10443,11 @@ impl AgentHostHandle {
                         recovery_grace = true;
                     }
 
+                    self.apply_host_wait_witnesses(
+                        session_id,
+                        &accepted_calls,
+                        &mut raw_tool_outputs,
+                    );
                     observe_accepted_tool_progress(
                         &mut identical_tool_calls,
                         &accepted_calls,
@@ -10545,16 +11046,7 @@ impl AgentHostHandle {
                 if id.is_empty() {
                     return Ok("ERROR: kill_task requires id".into());
                 }
-                // Prefer background task cancel; also try subagent cancel (#179).
-                let bg = self.cancel_background_task(&id);
-                let sub = self.cancel_subagent(&id);
-                match (bg, sub) {
-                    (Ok(()), _) => Ok(format!("killed background task {id}")),
-                    (_, Ok(())) => Ok(format!("cancelled subagent {id}")),
-                    (Err(e1), Err(e2)) => {
-                        Ok(format!("ERROR: kill_task {id}: bg={e1}; subagent={e2}"))
-                    }
-                }
+                Ok(self.cancel_task_for_session(session_id, &id))
             }
             "task_output" | "get_task_output" => {
                 let id = args
@@ -10562,50 +11054,7 @@ impl AgentHostHandle {
                     .or_else(|| args.get("task_id"))
                     .and_then(|v| v.as_str())
                     .map(|s| s.to_string());
-                let tasks = self.background_tasks();
-                let subs = self.subagents();
-                if let Some(id) = id {
-                    if let Some(t) = tasks.iter().find(|t| t.id == id) {
-                        return Ok(format!(
-                            "task {} status={} kind={} detail={}",
-                            t.id,
-                            t.status,
-                            t.kind,
-                            t.detail.clone().unwrap_or_default()
-                        ));
-                    }
-                    if let Some(s) = subs.iter().find(|s| s.id == id) {
-                        return Ok(format!(
-                            "subagent {} kind={} status={} mode={} cwd={} summary={}",
-                            s.id,
-                            s.kind,
-                            s.status,
-                            s.execution_mode.as_str(),
-                            s.cwd.clone().unwrap_or_default(),
-                            s.summary.clone().unwrap_or_default()
-                        ));
-                    }
-                    return Ok(format!("ERROR: unknown task/subagent id {id}"));
-                }
-                let mut lines = Vec::new();
-                for t in &tasks {
-                    lines.push(format!("task {} [{}] {}", t.id, t.status, t.title));
-                }
-                for s in &subs {
-                    lines.push(format!(
-                        "subagent {} [{}] {} mode={} cwd={}",
-                        s.id,
-                        s.status,
-                        s.title,
-                        s.execution_mode.as_str(),
-                        s.cwd.clone().unwrap_or_default()
-                    ));
-                }
-                if lines.is_empty() {
-                    Ok("(no background tasks or subagents)".into())
-                } else {
-                    Ok(lines.join("\n"))
-                }
+                Ok(self.task_output_for_session(session_id, id.as_deref()))
             }
             "memory_read" => {
                 let query = args
@@ -10701,6 +11150,7 @@ impl AgentHostHandle {
                 last_tool: None,
                 cwd: Some(cwd.display().to_string()),
                 execution_mode: SubagentExecutionMode::SharedReadOnly,
+                witness_generation: 0,
             });
         }
         let _ = event_tx.send(SessionUpdate::SubagentSpawned {
@@ -10898,6 +11348,7 @@ impl AgentHostHandle {
                                     last_tool: None,
                                     cwd: None,
                                     execution_mode: SubagentExecutionMode::IsolationFailed,
+                                    witness_generation: 0,
                                 });
                             }
                             let _ = event_tx.send(SessionUpdate::SubagentSpawned {
@@ -10939,6 +11390,7 @@ impl AgentHostHandle {
                 last_tool: None,
                 cwd: Some(child_cwd.display().to_string()),
                 execution_mode,
+                witness_generation: 0,
             });
             g.subagent_cancels
                 .insert(sub_id.clone(), child_cancel.clone());
@@ -10994,6 +11446,7 @@ impl AgentHostHandle {
             if let Some(entry) = g.subagents.iter_mut().find(|entry| entry.id == sub_id) {
                 entry.status = "cancelled".into();
                 entry.summary = Some("host shutdown".into());
+                entry.bump_witness();
             }
         }
 
@@ -11091,6 +11544,7 @@ impl AgentHostHandle {
                                             g.subagents.iter_mut().find(|s| s.id == sub_id)
                                         {
                                             s.last_tool = Some("write_file".into());
+                                            s.bump_witness();
                                         }
                                     }
                                     self.emit_file_edit(
@@ -11273,6 +11727,7 @@ impl AgentHostHandle {
                             let mut g = self.inner.lock();
                             if let Some(s) = g.subagents.iter_mut().find(|s| s.id == sub_id) {
                                 s.last_tool = Some(tc.name.clone());
+                                s.bump_witness();
                             }
                         }
                         // #161 capability modes: plan is non-mutating (explore is separate path).
@@ -11342,6 +11797,7 @@ impl AgentHostHandle {
                 if let Some(ref d) = detail {
                     s.summary = Some(d.clone());
                 }
+                s.bump_witness();
             }
             g.subagents.clone()
         };
@@ -12851,12 +13307,61 @@ mod tests {
         assert_eq!(entries[0].version, steering.version + 1);
     }
 
-    /// Make the durable write fail deterministically: `atomic_write_json`
-    /// creates `<queue>.json.tmp`, so a directory at that path fails the
-    /// create without touching anything else.
-    fn block_queue_persistence(session_id: Uuid) {
-        let blocked = crate::session_store::session_dir(session_id).join("prompt_queue.json.tmp");
-        std::fs::create_dir_all(&blocked).expect("block the queue temp path");
+    const QUEUE_OBSTACLE_SENTINEL: &str = "queue-obstacle-sentinel";
+
+    /// Make the durable queue write fail with a genuine filesystem error that
+    /// does not depend on how the store names its staging file (#216): an
+    /// owned, non-empty directory at the session's final `prompt_queue.json`,
+    /// which no rename can replace. Keep the returned obstacle alive until the
+    /// assertions are done; it is removed before the host is torn down.
+    fn block_queue_persistence(session_id: Uuid) -> QueueObstacle {
+        let dir = crate::session_store::session_dir(session_id).join("prompt_queue.json");
+        let initial = std::fs::symlink_metadata(&dir).map_err(|error| error.kind());
+        assert!(
+            matches!(initial, Err(std::io::ErrorKind::NotFound)),
+            "the queue destination must not exist before the obstacle is placed"
+        );
+        std::fs::create_dir_all(&dir).expect("place the queue obstacle");
+        std::fs::write(dir.join(QUEUE_OBSTACLE_SENTINEL), QUEUE_OBSTACLE_SENTINEL)
+            .expect("seed the obstacle sentinel");
+        QueueObstacle {
+            dir,
+            removed: false,
+        }
+    }
+
+    /// A test-owned obstacle at a session's final `prompt_queue.json`.
+    struct QueueObstacle {
+        dir: std::path::PathBuf,
+        removed: bool,
+    }
+
+    impl QueueObstacle {
+        /// Check the failed write left the obstacle exactly as placed, then
+        /// remove only what this fixture created.
+        fn verify_and_remove(mut self) {
+            let sentinel = self.dir.join(QUEUE_OBSTACLE_SENTINEL);
+            assert_eq!(
+                std::fs::read_to_string(&sentinel).ok().as_deref(),
+                Some(QUEUE_OBSTACLE_SENTINEL),
+                "the failed write disturbed the queue obstacle"
+            );
+            std::fs::remove_file(&sentinel).expect("remove the obstacle sentinel");
+            std::fs::remove_dir(&self.dir).expect("remove the queue obstacle");
+            self.removed = true;
+        }
+    }
+
+    impl Drop for QueueObstacle {
+        fn drop(&mut self) {
+            // A test that fails before `verify_and_remove` still clears the
+            // obstacle before the host drops: the sentinel, then the directory,
+            // which `remove_dir` leaves in place if anything else is inside.
+            if !self.removed {
+                let _ = std::fs::remove_file(self.dir.join(QUEUE_OBSTACLE_SENTINEL));
+                let _ = std::fs::remove_dir(&self.dir);
+            }
+        }
     }
 
     fn seed_pending_steering(
@@ -12887,7 +13392,7 @@ mod tests {
     fn a_failed_recovery_write_keeps_the_steering_and_reports_the_failure() {
         let (_home, host, session_id) = test_host();
         let (_queued, steering) = seed_pending_steering(&host, session_id);
-        block_queue_persistence(session_id);
+        let obstacle = block_queue_persistence(session_id);
         let mut events = host.event_bus().subscribe();
 
         let error = host
@@ -12913,6 +13418,7 @@ mod tests {
                 "an uncommitted recovery must not publish a queue snapshot"
             );
         }
+        obstacle.verify_and_remove();
     }
 
     /// The abort path is the common one and used to swallow the error whole.
@@ -12920,7 +13426,7 @@ mod tests {
     fn the_abort_path_reports_a_failed_recovery_write_too() {
         let (_home, host, session_id) = test_host();
         let (_queued, steering) = seed_pending_steering(&host, session_id);
-        block_queue_persistence(session_id);
+        let obstacle = block_queue_persistence(session_id);
         let mut events = host.event_bus().subscribe();
 
         {
@@ -12945,6 +13451,7 @@ mod tests {
 
         let entries = host.session_queue_list(session_id).expect("queue readable");
         assert_eq!(entries[0].id, steering.id);
+        obstacle.verify_and_remove();
     }
 
     #[test]

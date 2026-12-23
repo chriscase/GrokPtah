@@ -1,0 +1,65 @@
+.consequence-dialog {
+  width: min(36rem, 100% - 2rem);
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.consequence-dialog::backdrop {
+  background: var(--overlay-scrim);
+}
+
+.consequence-dialog h2 {
+  margin: 0 0 1rem;
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+
+.consequence-dialog h3 {
+  margin: 1rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+.consequence-dialog ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.consequence-dialog li + li {
+  margin-top: 0.25rem;
+}
+
+.consequence-dialog li::marker {
+  color: var(--state-neutral);
+}
+
+.consequence-dialog .state-card-body p {
+  margin-bottom: 0;
+  font-size: 0.95rem;
+}
+
+.consequence-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.consequence-dialog-actions button[data-tone] {
+  color: var(--state-info);
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+.consequence-dialog-actions button[data-tone="danger"] {
+  color: var(--state-danger);
+}

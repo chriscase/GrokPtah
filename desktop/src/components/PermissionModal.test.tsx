@@ -116,7 +116,7 @@ describe("PermissionModal (#141)", () => {
     expect(scope).toHaveTextContent("Lane Background migration");
     expect(scope).toHaveTextContent("Agent Release Warden");
     expect(scope).toHaveTextContent("Runtime Local service / VM · Connected");
-    expect(scope).toHaveTextContent("Workspace srv / grokptah / project");
+    expect(scope).toHaveTextContent("Workspace project");
     expect(scope).toHaveTextContent("Run Permission requested");
   });
 

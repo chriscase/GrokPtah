@@ -1,0 +1,69 @@
+/* StateChip and RuntimeChip (#600). Tone colors only the border and mark;
+   the label keeps the normal text color so contrast stays >= 4.5:1 in both
+   themes. Uses existing tokens only. */
+
+.state-chip {
+  --chip-tone: var(--state-neutral);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--chip-tone) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip-tone) 10%, var(--surface-chip));
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.state-chip--md {
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.state-chip--tone-neutral { --chip-tone: var(--state-neutral); }
+.state-chip--tone-info { --chip-tone: var(--state-info); }
+.state-chip--tone-attention { --chip-tone: var(--state-attention); }
+.state-chip--tone-danger { --chip-tone: var(--state-danger); }
+.state-chip--tone-success { --chip-tone: var(--ok); }
+
+.state-chip-mark {
+  flex: none;
+  color: var(--chip-tone);
+  font-weight: 700;
+}
+
+.state-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.runtime-chip-connection {
+  color: var(--muted);
+  font-weight: 450;
+}
+
+.runtime-chip-separator {
+  margin-right: 5px;
+}
+
+.state-chip--pulse .state-chip-mark {
+  animation: state-chip-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes state-chip-pulse {
+  0%,
+  100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-chip--pulse .state-chip-mark {
+    animation: none;
+  }
+}
