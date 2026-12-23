@@ -16,7 +16,7 @@ afterEach(() => {
 describe("StyledSelect (#126)", () => {
   it("Settings and composer no longer use native <select>", () => {
     const settings = readFileSync(join(root, "SettingsPanel.tsx"), "utf8");
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "Composer.tsx"), "utf8");
     expect(settings).toMatch(/StyledSelect/);
     expect(settings).not.toMatch(/<select[\s>]/);
     // Composer model/effort pickers
@@ -40,7 +40,7 @@ describe("StyledSelect (#126)", () => {
   });
 
   it("does not require bridge status before dismissing the launch splash", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/const splashReady = workspaceRestored;/);
   });
 

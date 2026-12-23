@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PromptQueueEntry } from "../lib/promptQueue";
 
-type PromptQueuePanelProps = {
+export type PromptQueuePanelProps = {
   entries: PromptQueueEntry[];
   busy: boolean;
   onEdit: (entry: PromptQueueEntry, text: string) => Promise<void>;
