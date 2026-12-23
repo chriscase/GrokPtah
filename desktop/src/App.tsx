@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./lib/api";
 import { useWorkBoardPoll } from "./lib/useWorkBoardPoll";
+import { useWorkRoutines } from "./lib/useWorkRoutines";
+import { workBoardScopeKey } from "./lib/workBoardController";
 import {
   normalizeSessionUpdate,
   SLASH_COMMANDS,
@@ -8,6 +10,8 @@ import {
   type AuthState,
   type ModelInfo,
   type PermissionRequest,
+  type PersistentAgent,
+  type RemoteServiceStatus,
   type SessionKind,
   type SessionSummary,
   type SessionTab,
@@ -15,9 +19,7 @@ import {
   type SubagentInfo,
   type TranscriptItem,
   type DurableRun,
-  type DurableRoutine,
   type LaneSummary,
-  type RemoteRoutineSnapshot,
   type RemoteSessionTarget,
   type RunOrigin,
   type WorkspaceStatus,
@@ -28,6 +30,8 @@ import {
   type ContextMenuState,
 } from "./components/ContextMenu";
 import { ComputerCockpit } from "./components/ComputerCockpit";
+import { CommandHome } from "./components/CommandHome";
+import { commandLaunchEnabled } from "./lib/commandLaunch";
 import { CodingWorktreeDisposition } from "./components/CodingWorktreeDisposition";
 import { FleetStrip } from "./components/FleetStrip";
 import { HelpCenter } from "./components/HelpCenter";
@@ -175,6 +179,7 @@ function withActivity(
     activity: {
       ...tab.activity,
       ...patch,
+      interrupted: patch.interrupted,
       lastEventAt: at,
       live: patch.live ?? tab.activity.live,
     },
@@ -364,19 +369,22 @@ export default function App() {
   const [runsError, setRunsError] = useState<string | null>(null);
   const [runsBusy, setRunsBusy] = useState(false);
   const [runsWatching, setRunsWatching] = useState(true);
-  const refreshRoutinesRef = useRef<() => void>(() => {});
-  const [routines, setRoutines] = useState<DurableRoutine[]>([]);
-  const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null);
-  const [routineSnapshot, setRoutineSnapshot] = useState<RemoteRoutineSnapshot | null>(null);
-  const [routineError, setRoutineError] = useState<string | null>(null);
-  const [routineBusy, setRoutineBusy] = useState(false);
-  const [persistentAgents, setPersistentAgents] = useState<import("./lib/protocol").PersistentAgent[]>([]);
+  const [workRevealRequest, setWorkRevealRequest] = useState(0);
+  const [roster, setRoster] = useState<{ host: string; agents: PersistentAgent[] } | null>(null);
+  const agentRequests = useMemo(createLatestRequestGuard, []);
+  const [reveal, setReveal] = useState<{ panel: RightTab; id: string; request: number; scope: string } | null>(null);
+  const revealSequence = useRef(0);
   const [persistentAgentsBusy, setPersistentAgentsBusy] = useState(false);
   const [persistentAgentsError, setPersistentAgentsError] = useState<string | null>(null);
-  const [remoteServiceStatus, setRemoteServiceStatus] = useState<import("./lib/protocol").RemoteServiceStatus>({
+  const [remoteServiceStatus, setRemoteServiceStatus] = useState<RemoteServiceStatus>({
     connected: false,
     connectionState: "disconnected",
   });
+  const rosterHost = remoteServiceStatus.connected ? `service:${remoteServiceStatus.baseUrl ?? ""}` : "local";
+  const persistentAgents = useMemo(
+    () => roster?.host === rosterHost ? roster.agents : [],
+    [roster, rosterHost],
+  );
   const [remoteSessions, setRemoteSessions] = useState<RemoteSessionTarget[]>([]);
   const [remoteTargetSessionId, setRemoteTargetSessionId] = useState<string | null>(null);
   const [executionTarget, setExecutionTarget] = useState<"local" | "remote">("local");
@@ -404,6 +412,16 @@ export default function App() {
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const projectCwdHintRef = useRef<string | null>(null);
   const [sessionBrowserOpen, setSessionBrowserOpen] = useState(false);
+  // The launch preference never replaces restoration of tabs and bridge scope.
+  const [commandOpen, setCommandOpen] = useState(commandLaunchEnabled);
+  // A host consent request always takes precedence over the overview.
+  const commandVisible = workspaceRestored && commandOpen && !permission && !mcpTrustPrompt;
+  useEffect(() => {
+    if (permission || mcpTrustPrompt) setCommandOpen(false);
+  }, [permission, mcpTrustPrompt]);
+  useEffect(() => {
+    if (reveal && reveal.panel !== rightTab) setReveal(null);
+  }, [reveal, rightTab]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   /**
@@ -557,17 +575,21 @@ export default function App() {
     runsRefreshGuard,
   ]);
 
-  const refreshPersistentAgents = useCallback(async () => {
+  const refreshPersistentAgents = useCallback(async (host = rosterHost) => {
+    const request = agentRequests.begin();
     setPersistentAgentsBusy(true);
     try {
-      setPersistentAgents(await api.persistentAgentList());
+      const agents = await api.persistentAgentList();
+      if (!agentRequests.isCurrent(request)) return;
+      setRoster({ host, agents });
       setPersistentAgentsError(null);
     } catch (error) {
+      if (!agentRequests.isCurrent(request)) return;
       setPersistentAgentsError(`Could not refresh persistent agents: ${String(error)}`);
     } finally {
-      setPersistentAgentsBusy(false);
+      if (agentRequests.isCurrent(request)) setPersistentAgentsBusy(false);
     }
-  }, []);
+  }, [agentRequests, rosterHost]);
 
   const refreshRemoteServiceStatus = useCallback(async () => {
     try {
@@ -643,6 +665,7 @@ export default function App() {
     async (baseUrl: string, token: string) => {
       try {
         const status = await api.remoteServiceConnect(baseUrl, token);
+        setRoster(null);
         setRemoteServiceStatus(status);
         setRuns([]);
         setRunsSessionId(null);
@@ -650,7 +673,7 @@ export default function App() {
         const sessions = await api.remoteServiceSessionList();
         setRemoteSessions(sessions);
         setRemoteTargetSessionId(sessions[0]?.sessionId ?? null);
-        await refreshPersistentAgents();
+        await refreshPersistentAgents(`service:${status.baseUrl ?? ""}`);
       } catch (error) {
         const failedStatus = await api.remoteServiceStatus().catch(() => ({
           connected: false,
@@ -674,6 +697,7 @@ export default function App() {
 
   const disconnectRemoteService = useCallback(async () => {
     await api.remoteServiceDisconnect();
+    setRoster(null);
     setRemoteServiceStatus((current) => ({
       ...current,
       connected: false,
@@ -687,7 +711,7 @@ export default function App() {
     setRuns([]);
     setRunsSessionId(null);
     setRemoteRunRecoveryErrors({});
-    await refreshPersistentAgents();
+    await refreshPersistentAgents("local");
   }, [refreshPersistentAgents]);
 
   const createRemoteSession = useCallback(
@@ -954,8 +978,15 @@ export default function App() {
       workScopeLane,
     ],
   );
+  const handoffScope = JSON.stringify([rosterHost, workBoardScopeKey(workBoardScope)]);
+  const routineBoard = useWorkRoutines(workBoardScope, rightTab === "work" || commandVisible, rightTab === "work");
+  const { refresh: refreshRoutines, refreshDetail: refreshRoutineItem } = routineBoard;
+  const selectedRoutineId = routineBoard.view.selectedId;
+  useEffect(() => {
+    if (commandVisible && rightTab !== "work") void refreshRoutines();
+  }, [commandVisible, rightTab, refreshRoutines]);
   const workBoard = useWorkBoardPoll({
-    enabled: rightTab === "work",
+    enabled: rightTab === "work" || commandVisible,
     scope: workBoardScope,
     client: {
       list: (scope, cursor) =>
@@ -967,7 +998,9 @@ export default function App() {
           ? api.remoteServiceWorkGet(scope.sessionId ?? "", scope.workspace ?? "", workId)
           : api.workGet(scope.sessionId ?? "", workId),
     },
-    onRoutines: () => refreshRoutinesRef.current(),
+    onRoutines: rightTab === "work" ? () => {
+      if (!routineBoard.view.busy) void refreshRoutines();
+    } : undefined,
   });
   const workItems = workBoard.view.items;
   const selectedWorkId = workBoard.view.selectedWorkId;
@@ -1034,97 +1067,28 @@ export default function App() {
     ],
   );
 
-  const refreshRoutineItem = useCallback(
-    async (routineId: string) => {
-      const lane =
-        executionTarget === "remote" && selectedRemoteLane
-          ? selectedRemoteLane
-          : activeLane;
-      const sessionId = lane?.session_id ?? activeSessionId;
-      if (!sessionId) {
-        setRoutineSnapshot(null);
-        return;
-      }
-      try {
-        const snapshot =
-          executionTarget === "remote" && remoteServiceStatus.connected && lane
-            ? await api.remoteServiceRoutineGet(sessionId, lane.cwd, routineId)
-            : await api.routineGet(sessionId, routineId);
-        setRoutineSnapshot(snapshot);
-        setRoutineError(null);
-      } catch (error) {
-        setRoutineSnapshot(null);
-        setRoutineError(`Could not open routine: ${String(error)}`);
-      }
-    },
-    [activeLane, activeSessionId, executionTarget, remoteServiceStatus.connected, selectedRemoteLane],
-  );
-
-  const refreshRoutines = useCallback(async () => {
-    const lane =
-      executionTarget === "remote" && selectedRemoteLane
-        ? selectedRemoteLane
-        : activeLane;
-    const sessionId = lane?.session_id ?? activeSessionId;
-    if (!sessionId) {
-      setRoutines([]);
-      setSelectedRoutineId(null);
-      setRoutineSnapshot(null);
-      setRoutineError(null);
-      return;
-    }
-    setRoutineBusy(true);
-    try {
-      const items =
-        executionTarget === "remote" && remoteServiceStatus.connected && lane
-          ? await api.remoteServiceRoutineList(sessionId, lane.cwd)
-          : await api.routineList(sessionId);
-      setRoutines(items);
-      setSelectedRoutineId((current) =>
-        current && items.some((item) => item.routineId === current)
-          ? current
-          : items[0]?.routineId ?? null,
-      );
-      setRoutineError(null);
-    } catch (error) {
-      setRoutineError(`Could not refresh routines: ${String(error)}`);
-    } finally {
-      setRoutineBusy(false);
-    }
-  }, [activeLane, activeSessionId, executionTarget, remoteServiceStatus.connected, selectedRemoteLane]);
-
   const mutateRoutine = useCallback(
     async (action: (sessionId: string, workspace: string, remote: boolean) => Promise<void>) => {
-      const lane =
-        executionTarget === "remote" && selectedRemoteLane
-          ? selectedRemoteLane
-          : activeLane;
-      const sessionId = lane?.session_id ?? activeSessionId;
-      const remote = executionTarget === "remote";
-      if (!sessionId || !lane?.cwd) throw new Error("Select a Build Lane with a workspace first");
-      if (remote && !remoteServiceStatus.connected) {
+      const { sessionId, workspace, remote, remoteConnected, remoteLanePresent } = workBoardScope;
+      if (!sessionId || !workspace || (remote && !remoteLanePresent)) {
+        throw new Error("Select a Build Lane with a workspace first");
+      }
+      if (remote && !remoteConnected) {
         throw new Error("The remote service is disconnected");
       }
-      await action(sessionId, lane.cwd, remote);
+      await action(sessionId, workspace, remote);
       await refreshRoutines();
       if (selectedRoutineId) await refreshRoutineItem(selectedRoutineId);
       await workBoard.restart();
     },
     [
-      activeLane,
-      activeSessionId,
-      executionTarget,
+      workBoardScope,
       refreshRoutineItem,
       refreshRoutines,
-      remoteServiceStatus.connected,
-      selectedRemoteLane,
       selectedRoutineId,
       workBoard.restart,
     ],
   );
-  refreshRoutinesRef.current = () => {
-    void refreshRoutines();
-  };
 
   useEffect(() => {
     if (rightTab !== "work" || !selectedWorkId) {
@@ -1133,11 +1097,6 @@ export default function App() {
     }
     void workBoard.refreshDetail(selectedWorkId);
   }, [rightTab, selectedWorkId, workBoard.dismissDetail, workBoard.refreshDetail]);
-
-  useEffect(() => {
-    if (rightTab !== "work" || !selectedRoutineId) return;
-    void refreshRoutineItem(selectedRoutineId);
-  }, [refreshRoutineItem, rightTab, selectedRoutineId]);
 
   const permissionScope = useMemo(() => {
     if (!permission) return undefined;
@@ -1280,7 +1239,7 @@ export default function App() {
                   ]
                 : restoredTranscript,
               activity: interrupted
-                ? errorActivity("Previous turn interrupted; ready to retry")
+                ? { ...errorActivity("Previous turn interrupted; ready to retry"), interrupted: true }
                 : t.activity,
             };
           }),
@@ -1405,9 +1364,9 @@ export default function App() {
   }, []);
 
 
-  const refreshSessions = useCallback(async () => {
+  const refreshSessions = useCallback(async (kind = workspaceMode) => {
     try {
-      setSessions(await api.sessionListByKind(workspaceMode, false));
+      setSessions(await api.sessionListByKind(kind, false));
       setLanes(await api.laneList(true));
     } catch {
       /* bridge down */
@@ -1808,7 +1767,7 @@ export default function App() {
       }
       const s = await api.sessionNewKind(kind);
       await openTab(s, false);
-      await refreshSessions();
+      await refreshSessions(kind);
       if (kind === "build") {
         try {
           setFiles(await api.fileTree());
@@ -1917,6 +1876,7 @@ export default function App() {
 
   // Keyboard: multi-zone + chrome (capture so composer/webview don't eat them)
   useEffect(() => {
+    if (commandVisible) return;
     const onKey = (e: KeyboardEvent) => {
       const meta = e.metaKey || e.ctrlKey;
       if (!meta) return;
@@ -1977,7 +1937,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [docks, activeSessionId, maxDocks, openBeside, focusSession]);
+  }, [commandVisible, docks, activeSessionId, maxDocks, openBeside, focusSession]);
 
   async function ensureSession(): Promise<string> {
     // Prefer the active tab only when its kind matches Builds/Chats mode.
@@ -2860,10 +2820,10 @@ export default function App() {
     void loadRight(rightTab);
     // Refresh workspace-scoped panels only after Lane promotion settles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSessionId, laneWorkspaceInteractionBlocked, selectedRemoteLane, workspaceRestored]);
+  }, [activeSessionId, laneWorkspaceInteractionBlocked, selectedRemoteLane?.id, selectedRemoteLane?.cwd, workspaceRestored]);
 
   const openPersistentAgentSession = useCallback(
-    async (agent: import("./lib/protocol").PersistentAgent) => {
+    async (agent: PersistentAgent) => {
       if (remoteServiceStatus.connected) {
         setPersistentAgentsError(
           "Remote sessions are operated through the service; they are not opened as local desktop tabs.",
@@ -2878,11 +2838,11 @@ export default function App() {
         setPersistentAgentsError(`Could not open agent session: ${String(error)}`);
       }
     },
-    [openTab],
+    [openTab, remoteServiceStatus.connected],
   );
 
   const resumePersistentAgent = useCallback(
-    async (agent: import("./lib/protocol").PersistentAgent, prompt: string) => {
+    async (agent: PersistentAgent, prompt: string) => {
       const response = await api.persistentAgentResume(
         agent.sessionId,
         prompt,
@@ -3169,6 +3129,15 @@ export default function App() {
               title="Browse all Lanes"
             >
               Browse
+            </button>
+            <button
+              type="button"
+              className="sidebar-action-ghost"
+              aria-haspopup="dialog"
+              disabled={!workspaceRestored || Boolean(permission || mcpTrustPrompt)}
+              onClick={() => setCommandOpen(true)}
+            >
+              Command Center
             </button>
           </div>
         </div>
@@ -4386,6 +4355,7 @@ export default function App() {
           <WorkBoard
             items={workItems}
             selectedWorkId={selectedWorkId}
+            revealRequest={workRevealRequest}
             snapshot={workSnapshot}
             scope={workScope}
             busy={workBusy}
@@ -4472,8 +4442,12 @@ export default function App() {
                 if (!input.workId || !input.candidateDigest) {
                   throw new Error("Apply and discard need the exact candidate digest");
                 }
+                const revision = input.expectedRevision;
+                if (revision === undefined || !Number.isSafeInteger(revision) || revision < 0) {
+                  throw new Error("Refresh the Work revision before acting");
+                }
                 const call = action === "apply" ? api.verifiedChangeApply : api.verifiedChangeDiscard;
-                return call(sessionId, input.workId, input.candidateDigest);
+                return call(sessionId, input.workId, input.candidateDigest, revision);
               }
               const call = action === "start" ? api.verifiedChangeStart : api.verifiedChangePrepare;
               return call(
@@ -4488,23 +4462,22 @@ export default function App() {
         )}
         {rightTab === "work" && (
           <RoutineBoard
-            items={routines}
+            key={workBoardScopeKey(workBoardScope)}
+            items={routineBoard.view.items}
             selectedRoutineId={selectedRoutineId}
-            snapshot={routineSnapshot}
-            busy={routineBusy}
-            error={routineError}
+            snapshot={routineBoard.view.snapshot}
+            busy={routineBoard.view.busy}
+            error={routineBoard.view.error}
             defaultAgentId={workScope.agentLabel ?? ""}
             mutationsEnabled={Boolean(
               !activeLaneArchived &&
-                workScope.laneId &&
-                workScope.workspacePath &&
+                workBoardScope.sessionId &&
+                workBoardScope.workspace &&
+                workBoardScope.remoteLanePresent &&
                 (executionTarget !== "remote" || remoteServiceStatus.connected),
             )}
             onRefresh={() => void refreshRoutines()}
-            onSelect={(routineId) => {
-              setSelectedRoutineId(routineId);
-              void refreshRoutineItem(routineId);
-            }}
+            onSelect={routineBoard.select}
             onCreate={(name, agentId, objective) =>
               mutateRoutine((sessionId, workspace, remote) =>
                 remote
@@ -4541,6 +4514,7 @@ export default function App() {
 
         {rightTab === "agents" && (
             <PersistentAgentPanel
+              reveal={reveal?.panel === "agents" && reveal.scope === handoffScope ? reveal : null}
               agents={persistentAgents}
               lanes={visibleLanes}
               activeLaneId={activeLaneId}
@@ -4566,6 +4540,7 @@ export default function App() {
         {rightTab === "tasks" && (
           <>
             <RunInspector
+              reveal={reveal?.panel === "tasks" && reveal.scope === handoffScope ? reveal : null}
               key={`runs:${runScope.laneId ?? ""}:${runScope.workspacePath ?? ""}:${remoteServiceStatus.connected ? "remote" : "local"}`}
               scope={runScope}
               laneTitle={
@@ -4842,6 +4817,63 @@ export default function App() {
           {product.bridgeVersion}
         </span>
       </footer>
+
+      {commandVisible && (
+        <CommandHome
+          tabs={tabs}
+          activeId={activeSessionId}
+          archived={archivedLaneIds}
+          blockedId={laneScopeBlocked?.id}
+          queues={promptQueues}
+          work={workBoard.view}
+          scope={workBoardScope}
+          laneTitle={workScope.laneTitle}
+          runtime={runtimeTargetLabel(workScope.runtimeTarget)}
+          service={remoteServiceStatus}
+          routines={routineBoard.view}
+          onRefresh={() => {
+            void workBoard.restart();
+            void refreshRoutines();
+          }}
+          onUtility={(target) => {
+            setCommandOpen(false);
+            if (target === "browse") setSessionBrowserOpen(true);
+            if (target === "settings") setSettingsOpen(true);
+            if (target === "help") setHelpOpen(true);
+          }}
+          onClose={() => setCommandOpen(false)}
+          onOpenLane={(tab) => {
+            setCommandOpen(false);
+            setComputerOpen(false);
+            setWorkspaceMode(tab.kind);
+            if (layoutDensity === "compact") setSidebarCollapsed(true);
+            void focusSession(tab.id);
+          }}
+          onStartChat={() => {
+            setCommandOpen(false);
+            setComputerOpen(false);
+            setExecutionTarget("local");
+            setWorkspaceMode("chat");
+            if (layoutDensity === "compact") setSidebarCollapsed(true);
+            void createSession("chat");
+          }}
+          onOpenPanel={(target, id) => {
+            const panel = target === "routines" ? "work" : target;
+            setCommandOpen(false);
+            if (layoutDensity === "compact") setSidebarCollapsed(true);
+            setRightbarCollapsed(false);
+            setReveal(id && (target === "agents" || target === "tasks")
+              ? { panel, id, scope: handoffScope, request: ++revealSequence.current }
+              : null);
+            if (target === "routines" && id) routineBoard.select(id);
+            if (target === "work" && id) {
+              workBoard.select(id);
+              setWorkRevealRequest((request) => request + 1);
+            }
+            void loadRight(panel);
+          }}
+        />
+      )}
 
       {mcpTrustPrompt && (
         <div className="modal-backdrop">

@@ -8,7 +8,7 @@ import type {
 import type { LaneScope } from "./LaneScopeLine";
 import { LaneScopeLine } from "./LaneScopeLine";
 import { StateCard } from "./StateCard";
-import { VerifiedChangePanel } from "./VerifiedChangePanel";
+import { VerifiedChangeAssignment } from "./VerifiedChangeAssignment";
 import type { VerifiedChangeView } from "../lib/verifiedChange";
 
 type WorkFilter = "all" | "active" | "attention" | "completed";
@@ -16,6 +16,8 @@ type WorkFilter = "all" | "active" | "attention" | "completed";
 export type WorkBoardProps = {
   items: DurableWorkItem[];
   selectedWorkId: string | null;
+  /** A new explicit Command Center handoff can reselect the same Work Item. */
+  revealRequest?: number;
   snapshot: RemoteWorkSnapshot | null;
   scope: LaneScope;
   busy?: boolean;
@@ -50,6 +52,7 @@ export type WorkBoardProps = {
       checkProfileId: string;
       workId?: string;
       candidateDigest?: string;
+      expectedRevision?: number;
     },
   ) => Promise<VerifiedChangeView>;
 };
@@ -68,7 +71,7 @@ function isActive(state: DurableWorkItem["state"]): boolean {
   return ["leased", "running", "awaiting_input", "awaiting_approval", "review"].includes(state);
 }
 
-function needsAttention(state: DurableWorkItem["state"]): boolean {
+export function needsAttention(state: DurableWorkItem["state"]): boolean {
   return ["blocked", "awaiting_input", "awaiting_approval", "review", "failed"].includes(state);
 }
 
@@ -76,7 +79,7 @@ function isCompleted(state: DurableWorkItem["state"]): boolean {
   return state === "succeeded" || state === "cancelled";
 }
 
-function dateLabel(value: string): string {
+export function dateLabel(value: string): string {
   const timestamp = new Date(value).getTime();
   if (!Number.isFinite(timestamp)) return "Unknown time";
   return new Intl.DateTimeFormat(undefined, {
@@ -101,6 +104,7 @@ function attemptSummary(attempt: DurableWorkAttempt): string {
 export function WorkBoard({
   items,
   selectedWorkId,
+  revealRequest,
   snapshot,
   scope,
   busy = false,
@@ -126,7 +130,8 @@ export function WorkBoard({
   verifiedChange = null,
   onVerifiedChange,
 }: WorkBoardProps) {
-  const [filter, setFilter] = useState<WorkFilter>("all");
+  const [filterChoice, setFilterChoice] = useState<{ value: WorkFilter; request?: number }>({ value: "all" });
+  const filter = filterChoice.request === revealRequest ? filterChoice.value : "all";
   const [createOpen, setCreateOpen] = useState(false);
   const [createKind, setCreateKind] = useState("implementation");
   const [createObjective, setCreateObjective] = useState("");
@@ -134,11 +139,6 @@ export function WorkBoard({
   const [createRequiresApproval, setCreateRequiresApproval] = useState(false);
   const [agentId, setAgentId] = useState("");
   const [approvalNote, setApprovalNote] = useState("");
-  const [verifiedObjective, setVerifiedObjective] = useState("");
-  const [verifiedFiles, setVerifiedFiles] = useState("src/ledger.rs, src/report.rs");
-  const [verifiedProfileId, setVerifiedProfileId] = useState("balance-regression");
-  const [verifiedView, setVerifiedView] = useState<VerifiedChangeView | null>(verifiedChange);
-  const [verifiedError, setVerifiedError] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const visibleItems = useMemo(
@@ -157,7 +157,7 @@ export function WorkBoard({
     listed != null &&
     snapshot?.work.workId === listed.workId;
   const selected = detailCurrent && snapshot ? snapshot.work : listed;
-  const detailActions = Boolean(detailCurrent && mutationsEnabled);
+  const detailActions = Boolean(detailCurrent && mutationsEnabled && !actionBusy);
   const activeCount = items.filter((item) => isActive(item.state)).length;
   const attentionCount = items.filter((item) => needsAttention(item.state)).length;
   const completedCount = items.filter((item) => isCompleted(item.state)).length;
@@ -166,50 +166,6 @@ export function WorkBoard({
     setAgentId(selected?.assignedAgentId ?? "");
     setApprovalNote("");
   }, [selected?.assignedAgentId, selected?.workId]);
-
-  useEffect(() => {
-    setVerifiedView(verifiedChange);
-  }, [verifiedChange]);
-
-  function verifiedInput(view?: VerifiedChangeView | null) {
-    const allowedFiles = verifiedFiles
-      .split(",")
-      .map((path) => path.trim())
-      .filter(Boolean);
-    return {
-      agentId: agentId.trim(),
-      objective: verifiedObjective.trim(),
-      allowedFiles,
-      checkProfileId: verifiedProfileId.trim(),
-      workId: view?.workId ?? verifiedView?.workId ?? undefined,
-      candidateDigest: view?.candidateDigest ?? verifiedView?.candidateDigest ?? undefined,
-    };
-  }
-
-  async function submitVerified(action: "prepare" | "start" | "status" | "apply" | "discard") {
-    if (!onVerifiedChange) return;
-    setActionBusy(true);
-    setVerifiedError(null);
-    try {
-      let view = await onVerifiedChange(action, verifiedInput());
-      setVerifiedView(view);
-      if (action === "start" && view.workId) {
-        const deadline = Date.now() + 15_000;
-        while (
-          (view.workState === "running" || view.workState === "leased") &&
-          Date.now() < deadline
-        ) {
-          await new Promise((resolve) => setTimeout(resolve, 400));
-          view = await onVerifiedChange("status", verifiedInput(view));
-          setVerifiedView(view);
-        }
-      }
-    } catch (error) {
-      setVerifiedError(String(error));
-    } finally {
-      setActionBusy(false);
-    }
-  }
 
   async function perform(action: () => Promise<void>) {
     setActionBusy(true);
@@ -267,69 +223,21 @@ export function WorkBoard({
       </div>
 
       {onVerifiedChange && (
-        <form
-          className="verified-change-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submitVerified("prepare");
-          }}
-        >
-          <label>
-            Objective
-            <input value={verifiedObjective} onChange={(event) => setVerifiedObjective(event.target.value)} />
-          </label>
-          <label>
-            Allowed files
-            <input value={verifiedFiles} onChange={(event) => setVerifiedFiles(event.target.value)} />
-          </label>
-          <label>
-            Check profile
-            <input value={verifiedProfileId} onChange={(event) => setVerifiedProfileId(event.target.value)} />
-          </label>
-          <button type="submit" disabled={actionBusy || !verifiedObjective.trim()}>
-            Prepare
-          </button>
-          <button
-            type="button"
-            disabled={actionBusy || verifiedView?.readiness?.ready !== true}
-            onClick={() => void submitVerified("start")}
-          >
-            Start one attempt
-          </button>
-          <button
-            type="button"
-            disabled={actionBusy || !verifiedView?.workId}
-            onClick={() => void submitVerified("status")}
-          >
-            Refresh review
-          </button>
-          <button
-            type="button"
-            disabled={
-              actionBusy ||
-              !verifiedView?.workId ||
-              !verifiedView.candidateDigest ||
-              verifiedView.phases?.humanApproved !== true ||
-              verifiedView.phases?.applied === true
-            }
-            onClick={() => void submitVerified("apply")}
-          >
-            Apply exact candidate
-          </button>
-          <button
-            type="button"
-            disabled={
-              actionBusy ||
-              !verifiedView?.workId ||
-              !verifiedView.candidateDigest ||
-              verifiedView.phases?.applied === true
-            }
-            onClick={() => void submitVerified("discard")}
-          >
-            Discard exact candidate
-          </button>
-          <VerifiedChangePanel view={verifiedView} error={verifiedError} />
-        </form>
+        <VerifiedChangeAssignment
+          key={JSON.stringify([scope.runtimeTarget, scope.laneId, scope.workspacePath, mutationsEnabled])}
+          selectionKey={JSON.stringify([selectedWorkId, revealRequest])}
+          initial={
+            selectedWorkId && verifiedChange?.workId && verifiedChange.workId !== selectedWorkId
+              ? null
+              : verifiedChange
+          }
+          workId={selected?.kind === "isolated-review" ? selected.workId : undefined}
+          request={onVerifiedChange}
+          scope={scope}
+          busy={actionBusy}
+          setBusy={setActionBusy}
+          enabled={mutationsEnabled}
+        />
       )}
 
       <div className="work-board-summary" aria-label="Work summary">
@@ -374,7 +282,7 @@ export function WorkBoard({
             type="button"
             className={filter === value ? "is-active" : ""}
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => setFilterChoice({ value, request: revealRequest })}
           >
             {filterLabel(value)}
           </button>
@@ -554,7 +462,7 @@ export function WorkBoard({
                       <ul>{selected.result.evidence.map((evidence) => <li key={evidence}>{evidence}</li>)}</ul>
                     </details>
                   ) : null}
-                  {detailActions && !actionBusy && onAssign && !isCompleted(selected.state) && (
+                  {detailActions && onAssign && !isCompleted(selected.state) && (
                     <form
                       className="work-action-form"
                       onSubmit={(event) => {

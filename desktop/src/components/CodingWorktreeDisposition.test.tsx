@@ -122,6 +122,7 @@ describe("CodingWorktreeDisposition", () => {
 
     mocks.forSession.mockResolvedValue(
       view({
+        agentSessionId: "session-2",
         phase: "settled",
         disposition: "uncertain",
         applyUncertain: true,
@@ -164,6 +165,7 @@ describe("CodingWorktreeDisposition", () => {
 
     mocks.forSession.mockResolvedValue(
       view({
+        agentSessionId: "session-2",
         phase: "destroyed",
         disposition: "stopped",
         pauseFenced: true,
@@ -212,4 +214,22 @@ describe("CodingWorktreeDisposition", () => {
     expect(screen.getByText("UncertainOutcome: pause forbidden while disposition is Uncertain")).toBeTruthy();
     expect(mocks.accept).not.toHaveBeenCalled();
   });
+});
+
+it("blocks Accept when the edited digest differs from the host artifact", async () => {
+  mocks.forSession.mockResolvedValue(view());
+  render(<CodingWorktreeDisposition sessionId="session-1" />);
+  fireEvent.change(await screen.findByLabelText("Apply target"), { target: { value: "/tmp/other" } });
+  fireEvent.change(screen.getByLabelText("Patch digest"), { target: { value: "sha256:other" } });
+  expect(screen.getByRole("button", { name: "Accept" })).toBeDisabled();
+  expect(screen.getByText(/Digest differs/)).toBeTruthy();
+  expect(mocks.accept).not.toHaveBeenCalled();
+});
+
+it("withholds a worktree returned for another session", async () => {
+  mocks.forSession.mockResolvedValue(view({ agentSessionId: "other" }));
+  render(<CodingWorktreeDisposition sessionId="session-1" />);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  expect(screen.queryByText("/tmp/wt")).toBeNull();
 });

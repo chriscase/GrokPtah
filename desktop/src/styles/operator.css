@@ -1,0 +1,440 @@
+/* Compact workbench surfaces. Keep overrides local to the operator panels. */
+.gp-operator {
+  --bg-input: var(--studio-bg);
+  --bg-panel: var(--studio-panel);
+  --bg-elevated: var(--studio-raised);
+  --border-soft: var(--studio-line);
+  --border: var(--studio-border);
+  --text: var(--studio-text);
+  --muted: var(--studio-muted);
+  --accent: var(--studio-accent);
+  --success: var(--studio-green);
+  --danger: var(--studio-red);
+  --warning: var(--studio-amber);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--studio-type-body);
+  font-size: 12px;
+  color: var(--studio-text);
+}
+.gp-operator :is(h2, p) {
+  margin: 0;
+}
+.gp-operator h2 {
+  font: var(--studio-type-heading);
+  letter-spacing: -0.025em;
+}
+.gp-operator h2 span {
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+.gp-operator :is(input:not([type="checkbox"]), select, textarea, button, summary) {
+  min-height: var(--studio-target);
+  min-width: 0;
+  max-width: 100%;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.gp-operator :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  padding: 7px 10px;
+  background: var(--studio-bg);
+  border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius-md);
+  color: var(--studio-text);
+}
+.gp-operator textarea {
+  resize: vertical;
+}
+.gp-operator input::placeholder,
+.gp-operator textarea::placeholder {
+  color: var(--studio-dim);
+}
+.gp-operator button,
+.gp-operator .composer-chip {
+  white-space: normal;
+  height: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius-md);
+  color: var(--studio-text);
+  background: var(--studio-raised);
+  transition: border-color var(--studio-motion);
+}
+.gp-operator button:hover:enabled {
+  border-color: var(--studio-accent);
+}
+.gp-operator .op-primary,
+.gp-operator .composer-chip.on {
+  background: var(--studio-primary);
+  color: var(--studio-on-primary);
+  font-weight: 610;
+}
+.gp-operator :focus-visible {
+  outline: var(--studio-focus-width) solid var(--studio-focus);
+  outline-offset: 1px;
+}
+.gp-operator details > summary {
+  cursor: pointer;
+  padding: 9px 0;
+  color: var(--studio-accent);
+}
+.gp-operator details + details {
+  border-top: 1px solid var(--studio-line);
+}
+.gp-operator pre {
+  color: var(--studio-text);
+  background: var(--studio-bg);
+  border-radius: var(--studio-radius-sm);
+  border: 1px solid var(--studio-border);
+  font: var(--studio-type-code);
+  font-size: 12px;
+  padding: 10px;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow: auto;
+}
+.gp-operator code {
+  font-family: var(--studio-mono);
+  font-size: 11px;
+}
+.gp-operator .op-line,
+.gp-operator .op-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.gp-operator .op-actions button {
+  flex: 1 1 auto;
+}
+.gp-operator .op-caption {
+  font: var(--studio-type-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  color: var(--studio-accent);
+}
+.gp-operator .op-muted {
+  color: var(--studio-muted);
+}
+.gp-operator .op-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 20px;
+  color: var(--studio-amber);
+  background: var(--studio-bg);
+  text-transform: capitalize;
+}
+.gp-operator .op-badge:is([data-state="active"], [data-state="completed"]) {
+  color: var(--studio-green);
+}
+.gp-operator .op-badge[data-state="failed"],
+.gp-operator .op-deny,
+.gp-operator [role="alert"] {
+  color: var(--studio-red);
+}
+.gp-operator .op-caution {
+  border-left: 2px solid var(--studio-amber);
+  padding: 8px 12px;
+  background: var(--studio-bg);
+}
+.gp-operator .op-caution strong {
+  display: block;
+  color: var(--studio-amber);
+}
+.gp-operator .op-properties,
+.gp-operator .lane-scope-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  margin: 0;
+  font-size: 12px;
+  text-align: left;
+}
+.gp-operator .lane-scope-item {
+  display: contents;
+}
+.gp-operator .lane-scope-item strong,
+.gp-operator dt {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 11px;
+  font-weight: 490;
+  color: var(--studio-muted);
+}
+.gp-operator .lane-scope-item > span,
+.gp-operator dd {
+  white-space: normal;
+  overflow: visible;
+  margin: 0;
+  color: var(--studio-text);
+}
+
+.persistent-agent-panel.gp-operator,
+.gp-operator .op-service,
+.gp-operator .agent-checkpoint {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.persistent-agent-panel .op-card,
+.gp-operator .run-card {
+  border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius-lg);
+  padding: 12px;
+  background: var(--studio-panel);
+  min-width: 0;
+  font-size: 12px;
+}
+.persistent-agent-panel details.op-card {
+  padding-block: 3px;
+}
+.persistent-agent-panel .op-service,
+.persistent-agent-panel .op-policy,
+.persistent-agent-panel .agent-checkpoint {
+  padding-block: 8px;
+}
+.persistent-agent-panel .op-roster {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 36vh;
+  overflow: auto;
+  padding: 3px;
+  margin: -3px 0;
+  container-type: inline-size;
+}
+.gp-operator .op-roster button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 8px;
+  background: var(--studio-panel);
+}
+.gp-operator .op-roster button[aria-pressed="true"] {
+  border-color: var(--studio-accent);
+  background: var(--studio-soft);
+}
+.gp-operator .op-roster :is(strong, small) {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.gp-operator .op-roster small {
+  font-size: 11px;
+  color: var(--studio-muted);
+  white-space: normal;
+}
+@container (max-width: 245px) {
+  .gp-operator .op-roster button {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .gp-operator .op-roster .op-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.gp-operator .op-policy {
+  border-top: 1px solid var(--studio-line);
+}
+.gp-operator .op-policy .op-caution > * + * {
+  margin-top: 8px;
+}
+.gp-operator .run-inspector-header > div {
+  min-width: 0;
+  flex: 1;
+}
+.gp-operator .run-inspector-header {
+  position: relative;
+}
+.gp-operator .run-inspector-header h2 {
+  margin-right: 42px;
+}
+.gp-operator .run-inspector-refresh {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--studio-target);
+  font-size: 18px;
+}
+.gp-operator .run-inspector-subtitle {
+  margin: 10px 38px 0 0;
+}
+.gp-operator .run-inspector-controls {
+  margin-block: 8px;
+}
+.gp-operator .run-inspector-filter {
+  min-width: 0;
+  max-width: 100%;
+}
+.gp-operator .run-inspector-filter span {
+  flex-shrink: 0;
+}
+.gp-operator .run-inspector-filter select {
+  min-width: 0;
+  width: auto;
+}
+.gp-operator .run-inspector-watch {
+  min-height: var(--studio-target);
+}
+.gp-operator .run-list {
+  gap: 12px;
+}
+.gp-operator .run-card[aria-current="true"] {
+  border-color: var(--studio-accent);
+}
+.gp-operator .run-card-heading {
+  justify-content: flex-start;
+}
+.gp-operator .run-card-heading :is(time, .run-origin, .run-execution-mode) {
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+.gp-operator .run-card .run-prompt {
+  font-weight: 590;
+  font-size: 14px;
+}
+.gp-operator .op-run-id {
+  color: var(--studio-muted);
+  display: block;
+  margin-block: 6px;
+}
+.gp-operator .run-progress-track span {
+  transition-duration: var(--studio-motion);
+}
+.gp-operator .run-metrics {
+  justify-content: flex-start;
+  gap: 5px;
+  margin-block: 8px;
+}
+.gp-operator .run-metrics > span {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--studio-raised);
+}
+.gp-operator .op-evidence ul {
+  list-style: none;
+  padding: 0;
+}
+.gp-operator .op-evidence li {
+  padding: 6px 0;
+  border-top: 1px solid var(--studio-line);
+}
+.gp-operator .op-evidence li > span {
+  display: block;
+  color: var(--studio-muted);
+}
+.gp-operator .run-event-list {
+  border: 0;
+  padding: 0;
+}
+.gp-operator .run-event-row {
+  grid-template-columns: 1fr;
+  gap: 3px;
+  border-left: 2px solid var(--studio-accent);
+  padding: 6px 10px;
+}
+.gp-operator .run-actions .composer-chip {
+  flex: 1 1 auto;
+}
+.gp-operator .run-card .run-actions {
+  gap: 6px;
+}
+.gp-operator .run-event-actions {
+  margin: 6px 0 0;
+}
+
+.gp-permission {
+  width: min(540px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 26px);
+  margin: auto;
+  border: 1px solid var(--studio-border);
+  border-radius: var(--studio-radius-dialog);
+  background: linear-gradient(135deg, var(--studio-soft), transparent 40%), var(--studio-panel);
+  box-shadow: var(--studio-shadow);
+  font-size: 14px;
+}
+.gp-permission::backdrop {
+  background: rgb(4 10 18 / 74%);
+}
+.gp-permission h2:focus {
+  outline: none;
+}
+.gp-permission h2 {
+  margin-block: 6px 12px;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.gp-permission > :is(p, .op-caution) {
+  margin-block: 12px;
+}
+.gp-permission .op-command {
+  font-size: 13px;
+  color: var(--studio-accent);
+}
+.gp-permission :is(.lane-scope-line, .op-properties) {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--studio-line);
+}
+.gp-permission details p {
+  margin-bottom: 10px;
+}
+.gp-permission details ul {
+  padding-left: 18px;
+}
+.gp-permission .op-actions {
+  margin-top: 14px;
+}
+.gp-permission .op-actions button {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.gp-operator .op-usage {
+  padding-bottom: 6px;
+}
+.gp-operator .op-usage .op-properties {
+  font-variant-numeric: tabular-nums;
+}
+.gp-operator .op-usage dd {
+  text-align: right;
+}
+.gp-operator .op-token-bar {
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--studio-amber);
+  margin: 10px 0 4px;
+}
+.gp-operator .op-token-bar span {
+  height: 100%;
+  display: block;
+  background: var(--studio-accent);
+}
+.gp-operator .op-usage :is(.op-input, .op-output)::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--studio-accent);
+  margin-right: 6px;
+}
+.gp-operator .op-usage .op-output::before {
+  background: var(--studio-amber);
+}

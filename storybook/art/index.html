@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ContextDesk & GrokPtah · Artwork</title>
+    <style>
+      :root {
+        --bg: #0d1018;
+        --panel: #151924;
+        --line: #282f42;
+        --accent: #bfadff;
+        --ink: #f0f2ff;
+        --sub: #a4afc3;
+        --teal: #63dfd1;
+      }
+      :root.light {
+        --bg: #f6f7fc;
+        --panel: #fff;
+        --ink: #151924;
+        --sub: #58657a;
+        --line: #dee3ef;
+        --accent: #6141bf;
+        --teal: #006e69;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        margin: auto;
+        width: min(1160px, 93%);
+        padding: 2rem 0;
+      }
+      header,
+      footer,
+      .caption {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header,
+      small,
+      h2 {
+        font:
+          550 11px/1.5 ui-monospace,
+          monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      header,
+      h2 {
+        color: var(--teal);
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 44px);
+        letter-spacing: -0.04em;
+        margin: 16px 0 0;
+      }
+      p,
+      small,
+      footer {
+        color: var(--sub);
+        margin: 2px 0;
+      }
+      h2 {
+        margin: 28px 0 11px;
+      }
+      a,
+      button {
+        color: var(--accent);
+      }
+      button,
+      .tile {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      button {
+        padding: 7px 14px;
+        border-radius: 8px;
+        font-weight: 600;
+      }
+      button[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        text-decoration: none;
+        color: inherit;
+      }
+      .tile:hover,
+      button:hover {
+        border-color: var(--accent);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .row {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+      }
+      .caption {
+        padding: 12px 16px;
+        border-top: 1px solid var(--line);
+        font-weight: 560;
+        margin-top: auto;
+      }
+      .tile:hover small {
+        color: var(--accent);
+      }
+      .tile img,
+      canvas {
+        display: block;
+        margin: auto;
+        width: 100%;
+        object-fit: contain;
+      }
+      .tile img {
+        height: 178px;
+        padding: 8px;
+      }
+      #marks img,
+      #signatures img {
+        height: 128px;
+        padding: 24px;
+      }
+      #panoramas img {
+        height: auto;
+        padding: 0;
+      }
+      #canvases {
+        grid-template-columns: 1.9fr 1fr;
+      }
+      .light #canvases canvas {
+        filter: saturate(1.2);
+        opacity: 0.83;
+      }
+      .light #canvases a:last-child canvas {
+        filter: saturate(1.4) brightness(0.75);
+        mix-blend-mode: multiply;
+      }
+      footer {
+        margin-top: 30px;
+      }
+      @media (max-width: 850px) {
+        .row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #canvases {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #canvases a:last-child canvas {
+          max-width: 410px;
+        }
+        .caption {
+          padding: 10px;
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 490px) {
+        .row {
+          gap: 8px;
+        }
+        #panoramas {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .tile img {
+          height: 114px;
+        }
+        .caption {
+          gap: 3px;
+          align-items: start;
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>ContextDesk · GrokPtah <button aria-pressed="false">Light theme</button></header>
+    <h1>Artwork library</h1>
+    <p>
+      Choose an illustration to save the original SVG or a full-resolution PNG. Switch themes for light
+      variants.
+    </p>
+    <noscript>Enable JavaScript to view the artwork or open the SVG files in this folder.</noscript>
+    <h2>Product marks</h2>
+    <div class="row" id="marks"></div>
+    <h2>Agent signatures</h2>
+    <div class="row" id="signatures" style="--n: 5"></div>
+    <h2>Canvas illustrations</h2>
+    <div class="row" id="canvases"></div>
+    <h2>Setup & service</h2>
+    <div class="row" id="setup" style="--n: 3"></div>
+    <h2>Spaces</h2>
+    <div class="row" id="panoramas" style="--n: 4"></div>
+    <h2>Home & mobile</h2>
+    <div class="row" id="home" style="--n: 4"></div>
+    <footer>
+      <a href="README.md">Source guide & reproduction</a>
+      <span>Apache-2.0 · <a href="LICENSE-LUCIDE.txt">Lucide & Feather notices</a></span>
+    </footer>
+    <script src="./canvas/contextdesk.js"></script>
+    <script src="./canvas/grokptah.js"></script>
+    <script>
+      const get = (id) => document.getElementById(id)
+      const variants = []
+      function tile(section, title, media, format) {
+        const a = document.createElement('a')
+        a.className = 'tile'
+        const label = document.createElement('span')
+        label.className = 'caption'
+        const kind = document.createElement('small')
+        kind.textContent = format + ' ↓'
+        label.append(title, kind)
+        a.append(media, label)
+        get(section).append(a)
+        return a
+      }
+      function vector(section, file, title, tinted = false) {
+        const folder = ['marks', 'signatures'].includes(section) ? section : 'illustrations'
+        const img = new Image()
+        img.alt = ''
+        const a = tile(section, title, img, 'SVG')
+        function load(light) {
+          const name = file + (light ? '-light' : '') + '.svg'
+          a.download = name
+          a.href = img.src = './' + folder + '/' + name
+        }
+        load(false)
+        if (tinted) variants.push(load)
+      }
+      function pixels(file, title, draw) {
+        const c = document.createElement('canvas')
+        c.setAttribute('aria-hidden', 'true')
+        draw(c)
+        const a = tile('canvases', title, c, c.width + ' × ' + c.height + ' PNG')
+        a.download = file + '.png'
+        c.toBlob((blob) => {
+          a.href = URL.createObjectURL(blob)
+        })
+      }
+      vector('marks', 'contextdesk', 'ContextDesk')
+      vector('marks', 'grokptah', 'GrokPtah')
+      for (const name of ['Atlas', 'Vega', 'Iris', 'Quill', 'Echo'])
+        vector('signatures', name.toLowerCase(), name, true)
+      pixels('contextdesk-landscape', 'ContextDesk landscape', drawContextDeskLandscape)
+      pixels('grokptah-orbit', 'GrokPtah orbit', drawGrokPtahOrbit)
+      vector('setup', 'setup-contextdesk', 'ContextDesk devices')
+      vector('setup', 'setup-grokptah', 'GrokPtah devices')
+      vector('setup', 'service-host', 'Service host', true)
+      for (const label of ['Folders', 'Model', 'Checks'])
+        vector('setup', 'first-run-' + label.toLowerCase(), label)
+      for (const label of ['Engineering', 'Company', 'Personal', 'Local'])
+        vector('panoramas', 'space-' + label.toLowerCase(), label)
+      vector('panoramas', 'personal-hills', 'Personal hills')
+      get('panoramas').lastChild.style.gridColumn = '1 / -1'
+      for (const label of ['Wave', 'Layers', 'Orbit'])
+        vector('home', 'card-' + label.toLowerCase(), label, true)
+      vector('home', 'mobile-orbit', 'Mobile orbit', true)
+      const toggle = document.querySelector('button')
+      toggle.onclick = () => {
+        const light = document.documentElement.classList.toggle('light')
+        toggle.setAttribute('aria-pressed', String(light))
+        for (const load of variants) load(light)
+      }
+    </script>
+  </body>
+</html>

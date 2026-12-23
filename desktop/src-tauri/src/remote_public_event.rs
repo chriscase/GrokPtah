@@ -50,7 +50,9 @@ pub fn parse_remote_public_event_page(
 #[cfg(test)]
 mod tests {
     use grokptah_agent_bridge::JournalPage;
-    use grokptah_agent_sdk::{PublicEventKindV1, PublicEventPageV1, PublicEventV1, PUBLIC_EVENT_SCHEMA_VERSION};
+    use grokptah_agent_sdk::{
+        PublicEventKindV1, PublicEventPageV1, PublicEventV1, PUBLIC_EVENT_SCHEMA_VERSION,
+    };
     use serde_json::{json, Value};
     use uuid::Uuid;
 
