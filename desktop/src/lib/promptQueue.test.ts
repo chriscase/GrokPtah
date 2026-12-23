@@ -237,16 +237,16 @@ describe("prompt queue reducer", () => {
 });
 
 describe("prompt queue event wiring", () => {
-  // The reducer can only drop stale snapshots if App.tsx actually forwards
+  // The reducer can only drop stale snapshots if the shell actually forwards
   // the bridge revision. Dropping this argument would silently restore the
   // ungated replace that S2 describes.
   it("forwards the bridge revision from prompt_queue_changed", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/revision: queueUpdate\.revision/);
   });
 
   it("rethrows drained sendPrompt failures so the batch can be restored", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/opts\?\.fromQueue \|\| opts\?\.reservation/);
     expect(app).toMatch(/!opts\?\.fromQueue && prompt === "\/compact"/);
   });
@@ -281,24 +281,26 @@ describe("prompt queue drain", () => {
 
 describe("background tasks panel (#52)", () => {
   it("exposes schedule shell and cancel/adopt for long-running work", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "panels", "TasksPanel.tsx"), "utf8");
     expect(app).toMatch(/Schedule scan/);
     expect(app).toMatch(/Schedule shell/);
     expect(app).toMatch(/Open session/);
     expect(app).toMatch(/Background \/ scheduled/);
-    expect(app).toMatch(/background_task/);
+    const controller = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
+    expect(controller).toMatch(/background_task/);
   });
 });
 
 describe("multi-agent panel (#152)", () => {
   it("shows cancel-one-child and subagent summary fields", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     const card = readFileSync(
       join(root, "..", "components", "SubagentCard.tsx"),
       "utf8",
     );
     expect(card).toMatch(/Cancel child/);
-    expect(app).toMatch(/cancelSubagent/);
+    const panel = readFileSync(join(root, "..", "shell", "panels", "TasksPanel.tsx"), "utf8");
+    expect(panel).toMatch(/cancelSubagent/);
     expect(card).toMatch(/subagent-card/);
     expect(card).toMatch(/agent\.summary/);
     expect(app).toMatch(/subagent_spawned|subagent_update/);

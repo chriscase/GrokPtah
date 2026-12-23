@@ -15,7 +15,7 @@ describe("slash commands (#148)", () => {
   });
 
   it("App implements handlers for high-value slash commands", () => {
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
     expect(app).toMatch(/prompt === ["']\/fork["']/);
     expect(app).toMatch(/\/rename /);
     expect(app).toMatch(/prompt === ["']\/export["']/);
@@ -33,9 +33,10 @@ describe("launch splash (#150)", () => {
     expect(splash).toMatch(/prefers-reduced-motion/);
     expect(splash).toMatch(/ready/);
     expect(splash).toMatch(/grokptah-djed/);
-    const app = readFileSync(join(root, "..", "App.tsx"), "utf8");
+    const app = readFileSync(join(root, "..", "shell", "AppShell.tsx"), "utf8");
     expect(app).toMatch(/LaunchSplash/);
-    expect(app).toMatch(/const splashReady = workspaceRestored;/);
+    const controller = readFileSync(join(root, "..", "shell", "useShellController.ts"), "utf8");
+    expect(controller).toMatch(/const splashReady = workspaceRestored;/);
   });
 });
 

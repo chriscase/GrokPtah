@@ -27,7 +27,7 @@ import { usePanelReveal, type PanelReveal } from "./usePanelReveal";
 import "../styles/studio-tokens.css";
 import "../styles/operator.css";
 
-type RunInspectorProps = {
+export type RunInspectorProps = {
   reveal?: PanelReveal | null;
   runs: DurableRun[] | RemotePublicRun[];
   laneTitle?: string | null;
