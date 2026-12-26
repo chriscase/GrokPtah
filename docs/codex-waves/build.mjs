@@ -431,7 +431,7 @@ ${counts.map(([s, n]) => `<div><b>${n}</b><span>${esc(STATUS[s] ?? s)}</span></d
 ${waves.map(waveSection).join("\n")}
 <section class="band claude" id="claude"><div class="wrap">
 <h2>Claude track, now built by Codex</h2>
-<p class="note">Since Dec 26 Codex builds these foundation stories too, and Claude reviews each PR adversarially: it reads the diff against the contract, tries to break it, flags shared-file overlaps, fixes gaps in one push per PR, and merges after green CI and your go-ahead. A story's prompt appears here when its gate is met. Claude still writes the per-wave UX review (C7).</p>
+<p class="note">Since Dec 26 Codex builds these foundation stories too, and Claude reviews each PR adversarially: it reads the diff against the contract, tries to break it, flags shared-file overlaps, and posts findings or a scoped clearance on the exact head, saying which tests it ran. Codex makes the corrections. A PR merges after green CI and your OK. A story's prompt appears here when its gate is met. Claude still writes the per-wave UX review (C7).</p>
 <div class="grid">${claude.map(storyCard).join("\n")}</div>
 </div></section>
 <section class="band" id="ownership"><div class="wrap">

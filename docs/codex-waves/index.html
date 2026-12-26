@@ -882,7 +882,7 @@ export function useAnnounce(): (a: Announcement) =&gt; void;   // no-op outside 
 </div></section>
 <section class="band claude" id="claude"><div class="wrap">
 <h2>Claude track, now built by Codex</h2>
-<p class="note">Since Dec 26 Codex builds these foundation stories too, and Claude reviews each PR adversarially: it reads the diff against the contract, tries to break it, flags shared-file overlaps, fixes gaps in one push per PR, and merges after green CI and your go-ahead. A story's prompt appears here when its gate is met. Claude still writes the per-wave UX review (C7).</p>
+<p class="note">Since Dec 26 Codex builds these foundation stories too, and Claude reviews each PR adversarially: it reads the diff against the contract, tries to break it, flags shared-file overlaps, and posts findings or a scoped clearance on the exact head, saying which tests it ran. Codex makes the corrections. A PR merges after green CI and your OK. A story's prompt appears here when its gate is met. Claude still writes the per-wave UX review (C7).</p>
 <div class="grid"><article class="story" id="C0">
 <header><span class="sid">C0</span> <span class="badge b-merged">Merged</span> <span class="track" style="--c:var(--ink)">Claude</span> <a href="https://github.com/chriscase/GrokPtah/issues/632">#632</a></header>
 <h4 id="t-C0">Repository cleanup before Wave 1</h4>
@@ -1015,7 +1015,7 @@ export function useAnnounce(): (a: Announcement) =&gt; void;   // no-op outside 
 <li><strong>Agent lifecycle (C3) gates Wave 3, not Wave 2.</strong> Wave 2 treats a missing lifecycle as active.</li>
 <li><strong>Cleanup:</strong> the stale PRs and branches are handled before Wave 1 (C0). Archive tags make every branch restorable, and nothing is closed or deleted without your confirmation.</li>
 <li><strong>UX review gate:</strong> each wave ends with an expert UX and accessibility review on the merged head (C7). P0 or P1 findings block the next wave, as <a href="https://github.com/chriscase/GrokPtah/issues/308">#308</a> requires.</li>
-<li><strong>Merging:</strong> Claude reviews each Codex PR in place, adversarially (no duplicate PRs), flags shared-file overlaps, fixes gaps in one push per PR, merges after green CI, and does not open the next wave until the person confirms.</li>
+<li><strong>Merging:</strong> Claude reviews each Codex PR in place, adversarially (no duplicate PRs), flags shared-file overlaps, and posts findings or a scoped clearance on the exact head against its base, saying which tests it actually ran. Codex (Bob) makes the corrections; Claude doesn&#39;t push fixes or start duplicate builds. A PR merges after green CI on its exact head and your OK (your merge rules, kept Dec 26), and no wave opens until you confirm.</li>
 </ul></div>
 </div></section>
 <footer class="band"><div class="wrap">Generated from <code>docs/codex-waves/prompts.md</code> by <code>node docs/codex-waves/build.mjs</code> · plan updated Dec 26. Change a status or write the next wave's prompts in prompts.md, then rebuild.</div></footer>

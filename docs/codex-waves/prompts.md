@@ -46,7 +46,7 @@ Design sources (all committed):
 - **Agent lifecycle (C3) gates Wave 3, not Wave 2.** Wave 2 treats a missing lifecycle as active.
 - **Cleanup:** the stale PRs and branches are handled before Wave 1 (C0). Archive tags make every branch restorable, and nothing is closed or deleted without your confirmation.
 - **UX review gate:** each wave ends with an expert UX and accessibility review on the merged head (C7). P0 or P1 findings block the next wave, as #308 requires.
-- **Merging:** Claude reviews each Codex PR in place, adversarially (no duplicate PRs), flags shared-file overlaps, fixes gaps in one push per PR, merges after green CI, and does not open the next wave until the person confirms.
+- **Merging:** Claude reviews each Codex PR in place, adversarially (no duplicate PRs), flags shared-file overlaps, and posts findings or a scoped clearance on the exact head against its base, saying which tests it actually ran. Codex (Bob) makes the corrections; Claude doesn't push fixes or start duplicate builds. A PR merges after green CI on its exact head and your OK (your merge rules, kept Dec 26), and no wave opens until you confirm.
 
 # House rules
 
