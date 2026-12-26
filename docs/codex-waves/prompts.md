@@ -5,9 +5,9 @@ title: Product UX modernization (#308, Phase 4), split into five waves
 epic: 308
 repo: chriscase/GrokPtah
 base: main
-updated: Dec 23
-lede: Wave 2 is ready: five Codex stories run in parallel.
-next: Gate 2 is met. Wave 1, your Command Center (#634), the screenshot tool (C2, #645) and the `App.tsx` split (C1, #647) are all merged. Copy the five Wave 2 prompts below (W2-A to W2-E) into Codex, one task each. They can all run at once. Claude reviews each PR as it opens.
+updated: Dec 26
+lede: Wave 2 and C3 are ready: six Codex stories run in parallel.
+next: Paste six prompts into Codex, one task each, all at once: the five Wave 2 prompts (W2-A to W2-E) and C3, the Agent lifecycle contract, which used to be Claude's. C3 suggests Astra 6.3 at high effort. None of them edits the same files. Since Dec 26 Codex builds the rest of the Claude track too, as each gate is met, and Claude reviews every PR adversarially.
 ```
 
 Issue #308 Phases 1–3 are done and committed (audit, three design directions,
@@ -34,7 +34,8 @@ Design sources (all committed):
 - **Base branch:** `main`. An `integration` branch exists with backend hardening commits, but the latest UI and Help PRs target `main`, and nothing in this plan touches that train.
 - **Folder:** `docs/codex-waves/` holds `prompts.md` (source), `build.mjs` (generator), `index.html` (generated page) and `contracts/`.
 - **Full prompts for Waves 1–2 only.** Wave 3 mounts into the DrawerDock that Claude's C4 has not built yet, so its prompts are written against what actually merges.
-- **Claude keeps** the shell split (C1), the evidence harness (C2), the Agent lifecycle contract (C3), the D1 shell and drawer dock (C4), the supervision contract (C5), Computer Use (C6, existing #273) and per-wave UX reviews plus Help corpus wording (C7).
+- **Who builds what (changed Dec 26):** Codex now builds the stories that were Claude's, from C3 on. Claude reviews each PR adversarially and writes the per-wave UX review. Where a story needs a file Codex is otherwise barred from, its prompt names the exception, and the plan keeps any other story that edits that file from running at the same time. Hard stories suggest Astra 6.3 at high effort.
+- **Originally, Claude kept** the shell split (C1), the evidence harness (C2), the Agent lifecycle contract (C3), the D1 shell and drawer dock (C4), the supervision contract (C5), Computer Use (C6, existing #273) and per-wave UX reviews plus Help corpus wording (C7).
 - **Reserved files:** `App.tsx`, `app.css`, `protocol.ts`, `api.ts`, `LaneWorkspaceContext.tsx`, `package.json`/lockfile, workflows and the Help corpus are never edited by Codex.
 - **Locales:** the desktop has no locale files; copy is inline English. The house rule still requires updating every locale file if one appears. Semantic Help corpus edits go to C7.
 - **Lint:** there is no JavaScript linter; the lint gate is `npm run typecheck` plus Rust `fmt` and `clippy -D warnings`. Codex must not add a linter.
@@ -45,7 +46,7 @@ Design sources (all committed):
 - **Agent lifecycle (C3) gates Wave 3, not Wave 2.** Wave 2 treats a missing lifecycle as active.
 - **Cleanup:** the stale PRs and branches are handled before Wave 1 (C0). Archive tags make every branch restorable, and nothing is closed or deleted without your confirmation.
 - **UX review gate:** each wave ends with an expert UX and accessibility review on the merged head (C7). P0 or P1 findings block the next wave, as #308 requires.
-- **Merging:** Claude reviews each Codex PR in place (no duplicate PRs), flags shared-file overlaps, fixes gaps in one push per PR, merges after green CI, and does not open the next wave until the person confirms.
+- **Merging:** Claude reviews each Codex PR in place, adversarially (no duplicate PRs), flags shared-file overlaps, and posts findings or a scoped clearance on the exact head against its base, saying which tests it actually ran. Codex (Bob) makes the corrections; Claude doesn't push fixes or start duplicate builds. A PR merges after green CI on its exact head and your OK (your merge rules, kept Dec 26), and no wave opens until you confirm.
 
 # House rules
 
@@ -73,7 +74,7 @@ If you touched Rust, also run, in each crate you touched: `cargo fmt --check`, `
 
 **Shared files and ownership**
 - Edit only the files your story lists under "Files" plus new files you create. Every shared file or module has exactly one owning story, named in your prompt and in the ownership table in `docs/codex-waves/index.html`.
-- Do not edit, even for one line: `desktop/src/App.tsx`, `desktop/src/styles/app.css`, `desktop/src/lib/protocol.ts`, `desktop/src/lib/api.ts`, `desktop/src/shell/LaneWorkspaceContext.tsx`, `desktop/package.json`, `desktop/package-lock.json`, `.github/workflows/*`, and the Semantic Help corpus `crates/common/grokptah-help-contract/src/data.rs`. These belong to Claude's stories.
+- Do not edit, even for one line: `desktop/src/App.tsx`, `desktop/src/styles/app.css`, `desktop/src/lib/protocol.ts`, `desktop/src/lib/api.ts`, `desktop/src/shell/LaneWorkspaceContext.tsx`, `desktop/package.json`, `desktop/package-lock.json`, `.github/workflows/*`, and the Semantic Help corpus `crates/common/grokptah-help-contract/src/data.rs`. These belong to Claude's stories. The only exception is a story whose prompt has a "Shared-file exception for this story only" section, and only for the files it names.
 - Add no new npm or cargo dependencies.
 - If you need a change in a file you do not own, do not make it. Describe it in the PR under "Needs from other stories".
 - Do not edit any other file under `desktop/src/shell/` (C1's `AppShell.tsx`, `LaneStage.tsx`, `RightPanel.tsx`, `Sidebar.tsx`, `ShellOverlays.tsx`, `useShellController.ts`, `useLaneWorkspaceValue.ts`, `sessionUpdates.ts`, `navigation.ts`, `panels/types.ts` and the panels another story owns) unless your story's Files list names it.
@@ -1029,13 +1030,51 @@ Contract/test infrastructure. Adds `makeLaneWorkspace()` fixtures and the `ux:ca
 wave: 1
 gates: 3
 status: ready
+owner: codex
 track: Claude
-summary: Add Agent lifecycle (active / paused / retired) with mutation gates in the bridge, service and protocol; retire blocked by live Runs or isolated approvals.
-owns: crates/codegen/grokptah-agent-bridge/src/orchestration/types.rs (AgentRecord), crates/codegen/grokptah-service (Agent projection), desktop/src/lib/protocol.ts, desktop/src/lib/api.ts
+summary: Codex, on Astra 6.3 (high effort). Add an Agent lifecycle (active / paused / retired) with mutation gates in the bridge, service and protocol. Retire is blocked by live Runs or isolated approvals. Claude reviews adversarially.
+owns: crates/codegen/grokptah-agent-bridge/src/orchestration/types.rs (AgentRecord), crates/codegen/grokptah-agent-bridge/src/orchestration/service.rs (lifecycle methods), crates/codegen/grokptah-service (Agent projection), desktop/src-tauri (lifecycle commands), desktop/src/lib/protocol.ts, desktop/src/lib/api.ts
+files: crates/codegen/grokptah-agent-bridge/src/orchestration/types.rs, crates/codegen/grokptah-agent-bridge/src/orchestration/service.rs, crates/codegen/grokptah-agent-bridge/src/orchestration/store.rs, crates/codegen/grokptah-agent-bridge/tests/agent_lifecycle.rs, crates/codegen/grokptah-service/src/, desktop/src-tauri/src/, desktop/src/lib/protocol.ts, desktop/src/lib/api.ts, desktop/src/lib/agentLifecycle.test.ts
 issue: 627
 ```
 
-Contract prerequisite 5 in the roadmap; cross-crate and persisted-format change.
+**Recommended model.** This is a cross-crate change to a persisted format, with authority rules. Run it on Astra 6.3 at high effort.
+
+**Goal.** A durable Agent can be paused (it keeps its identity and history, but starts no new Run) and retired (permanent and read-only, while its history stays readable). The bridge and service enforce this, not only the UI. Wave 2 already reads `PersistentAgent.lifecycle`, and treats a missing value as active.
+
+**Issue.** #{issue} (part of #308). This is contract prerequisite 5 in `docs/ux-design/phase-2/integration/IMPLEMENTATION-ROADMAP.md`.
+
+**Shared-file exception for this story only.** The house rules bar Codex from `desktop/src/lib/protocol.ts` and `desktop/src/lib/api.ts`. This story may edit them, and only to add the lifecycle field, the two commands and their types. No Wave 2 story edits those files, so nothing running at the same time collides. Do not edit any other barred file, and do not touch `desktop/src/shell/` or any component.
+
+**Contract (write it first, in `docs/codex-waves/contracts/agent-lifecycle.md`).**
+- `AgentRecord` gains `lifecycle: AgentLifecycle` (`Active`, `Paused` or `Retired`), serialized as `"active" | "paused" | "retired"` with `#[serde(default)]` = `Active`. That way old records read as active and no migration is needed. If you find you do need a schema version, follow the house migration rule.
+- `lifecycle` is separate from `AgentState`, which describes the latest work (Active, Waiting, Interrupted, Failed, Completed). Do not merge the two.
+- Transitions:
+  - Active ↔ Paused, both ways.
+  - Active or Paused → Retired, one way only.
+  - Retired → anything is rejected.
+- Gates, enforced in the bridge's orchestration service, so the desktop, the hosted service and any SDK client all hit them:
+  - A paused or retired Agent cannot start, resume, retry or receive a Run, a routine fire, or Work assignment. Each attempt returns a typed error with a user-safe message ("This Agent is paused. Resume it to start work.").
+  - Pausing does not stop a Run that is already running. It stops the next one.
+  - Retire is rejected while the Agent has a live Run (queued, running or awaiting approval) or an isolated approval that has not been decided. The error says how many of each, matching `retireAgentCopy` in `desktop/src/lib/consequenceCopy.ts`.
+  - Lifecycle changes are authorized like other Agent mutations (see `authorize_persistent_agent_request`) and recorded with who changed them and when.
+- Projection: the service's Agent projection and the desktop `PersistentAgent` type in `protocol.ts` gain `lifecycle?: "active" | "paused" | "retired"`. Missing means active, as `docs/codex-waves/contracts/shell-layout.md` already says.
+- Commands: `set_persistent_agent_lifecycle(agentId, lifecycle, requestId)` in the Tauri layer and the service API, idempotent by `requestId`, with a wrapper in `api.ts`. Nothing in the UI calls it yet. W3-H builds the dialogs.
+
+**Tests.**
+- Rust integration tests in `crates/codegen/grokptah-agent-bridge/tests/agent_lifecycle.rs`:
+  - every allowed and every rejected transition;
+  - each gate (start, resume, retry, routine fire, Work assignment) for paused and for retired;
+  - retire blocked by a live Run and by an undecided isolated approval, with the counts in the error;
+  - an old record without the field loading as active;
+  - a replayed `requestId` returning the first result;
+  - authorization denied for a caller who doesn't own the Agent.
+- Service tests for the projection and the API.
+- A Vitest test that the `api.ts` wrapper passes its arguments through.
+
+**Done checks.** House-rule full checks, plus the Rust checks in each crate you touched. The bridge's unit tests compile only on macOS; on Linux run its integration tests with `cargo test --locked --test agent_lifecycle -- --test-threads=1`, and list anything you could not run.
+
+**Expect an adversarial review.** Claude will try to start work on a paused Agent through every entry point (desktop, service, SDK, routines, Work assignment), retire one with a Run in flight, and replay requests. Close those paths before you mark the PR ready.
 
 ## C4 — Focused Lane Workbench shell and drawer dock
 
@@ -1043,13 +1082,14 @@ Contract prerequisite 5 in the roadmap; cross-crate and persisted-format change.
 wave: 2
 gates: 3
 status: planned
+owner: codex
 track: Claude
 summary: The Command Center becomes the Home destination, and the shell takes its visual language: a rail with Home / Work / Lanes / Agents / Runtime, the focused Lane column, Home linked to the new screens, and the DrawerDock every Wave 3 drawer mounts into.
 owns: desktop/src/shell/AppShell.tsx, desktop/src/shell/Sidebar.tsx, desktop/src/shell/LaneStage.tsx, desktop/src/shell/RightPanel.tsx, desktop/src/shell/ShellOverlays.tsx, desktop/src/shell/DrawerDock.tsx, desktop/src/shell/navigation.ts, desktop/src/styles/app.css, desktop/src/components/CommandHome.tsx, desktop/src/lib/commandLaunch.ts, docs/codex-waves/contracts/shell-layout.md
 issue: 628
 ```
 
-Design-critical UI (Slice 2 shell), rewritten on Dec 23 for the Command Center (#634). It starts after Wave 2 merges and gates Wave 3.
+Owner changed on Dec 26: Codex builds it (suggest Astra 6.3, high effort), and Claude reviews adversarially. The full Codex prompt is written when Wave 2 has merged, because C4 restyles files Wave 2 owns. It then edits `App.tsx`, `app.css` and the shell files for that story only, while no other story is running. The outline below is what that prompt will cover. Rewritten on Dec 23 for the Command Center (#634); it gates Wave 3.
 
 - **Home destination (your decision, Dec 23).** The Command Center becomes the app's home screen, not a window over it. Add `"home"` to `Destination` in `navigation.ts` and make it the launch destination, which replaces the "Open on launch" checkbox. `CommandHome` renders in the stage as a screen instead of a `<dialog>`. Its own side navigation merges into the rail, and its "Back to workspace" button and its Esc handling go away. Moving it out of `ShellOverlays.tsx` updates the "Command Center and destinations" section of `contracts/shell-layout.md` in the same PR. Ctrl/Cmd+K search keeps working on the home screen. The Agent builder stays a page of Home.
 - **Rail.** Replace C1's segmented control with the rail from `storybook/specs/grokptah.md` ("Desktop frame"): a 222px navigation column, a 68px icon rail from 760 to 1119px of width with an expand action, and a 244px drawer below 760px. Destinations: Home (the Command Center), Work, Lanes, Agents and Runtime. Turn the destinations flag on by default. The Sessions sidebar stays behind a compatibility flag until W4-D.
@@ -1065,13 +1105,14 @@ Design-critical UI (Slice 2 shell), rewritten on Dec 23 for the Command Center (
 wave: 4
 gates: 5
 status: planned
+owner: codex
 track: Claude
 summary: Zone ownership and pinned-Inspector contract for D3 (D18), including the focus-never-mutates rule, before Codex builds Wave 5.
 owns: desktop/src/shell/supervision.ts
 issue: 629
 ```
 
-Design-critical; defines zone model and pin semantics.
+Owner changed on Dec 26: Codex builds it, and Claude reviews adversarially. Design-critical; it defines the zone model and pin semantics. Its prompt is written when Wave 3 has merged.
 
 ## C6 — Lane-scoped Computer Use operator controls
 
@@ -1079,13 +1120,14 @@ Design-critical; defines zone model and pin semantics.
 wave: 5
 gates: 0
 status: planned
+owner: codex
 track: Claude
 issue: 273
 summary: Slice 7 — Computer Use drawer with target, grant, budgets, freshness and sticky Pause / Stop / Take over / Steer, failing closed (#273).
 owns: desktop/src/components/ComputerCockpit.tsx
 ```
 
-Security-critical; stays with Claude under #273 and the threat model.
+Owner changed on Dec 26: Codex builds it (suggest Astra 6.3, high effort), and Claude reviews adversarially against #273 and the threat model, trying to break every fail-closed path. Its prompt is written once C4's DrawerDock merges, because the controls live in a drawer.
 
 ## C7 — Wave UX reviews and Help terminology
 
@@ -1099,4 +1141,4 @@ owns: docs/ux-review/, crates/common/grokptah-help-contract/src/data.rs
 issue: 630
 ```
 
-Runs at every wave gate; P0/P1 findings block the next wave (#308 comment, 2026-08-23).
+Runs at every wave gate; P0/P1 findings block the next wave (#308 comment, 2026-08-23). Since Dec 26 Claude keeps only the review itself, which is the adversarial part. The Help corpus wording becomes a short Codex prompt at each wave's end, built from the review's findings.
