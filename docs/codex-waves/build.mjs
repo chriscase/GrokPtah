@@ -82,7 +82,8 @@ for (const w of waves) for (const st of w.stories) {
 }
 for (const st of claude) {
   st.wave = Number(st.meta.wave);
-  st.owner = "claude";
+  st.owner = st.meta.owner === "codex" ? "codex" : "claude";
+  if (st.owner === "codex" && !st.meta.issue) problems.push(`${st.id} has no issue`);
 }
 if (problems.length) {
   console.error("prompts.md problems:\n  " + problems.join("\n  "));
@@ -246,7 +247,7 @@ const STATUS = {
 const badge = (s) => `<span class="badge b-${esc(s)}">${esc(STATUS[s] ?? s)}</span>`;
 
 function storyCard(st) {
-  const hasPrompt = st.owner === "codex" && st.meta.status !== "mapped";
+  const hasPrompt = st.owner === "codex" && !["mapped", "planned"].includes(st.meta.status);
   const owns = list(st.meta.owns).map((o) => `<code>${esc(o)}</code>`).join(" ");
   const track = `<span class="track" style="--c:${colorOf[st.meta.track] === "currentColor" ? "var(--ink)" : colorOf[st.meta.track]}">${esc(st.meta.track)}</span>`;
   const issue = st.meta.issue ? `<a href="${issueUrl(st.meta.issue)}">#${esc(st.meta.issue)}</a>` : "";
@@ -256,7 +257,7 @@ function storyCard(st) {
     ? `<span class="nocopy">Held until Gate ${st.wave} is met. Don't paste this prompt yet.</span>`
     : hasPrompt
     ? `<button type="button" class="copy" data-id="${esc(st.id)}" aria-describedby="t-${esc(st.id)}">Copy prompt</button>`
-    : `<span class="nocopy">${st.owner === "claude" ? "Claude does this" : `Prompt after Wave ${st.wave - 1} lands`}</span>`;
+    : `<span class="nocopy">${st.owner === "claude" ? "Claude does this" : st.meta.track === "Claude" ? "Codex does this, Claude reviews. Prompt written when its gate is met." : `Prompt after Wave ${st.wave - 1} lands`}</span>`;
   const body = hasPrompt
     ? `<details><summary>Read the prompt</summary><div class="prompt">${md(st.body.replaceAll("{issue}", st.meta.issue))}</div></details>`
     : st.body ? `<div class="outline">${md(st.body)}</div>` : "";
@@ -300,7 +301,8 @@ const counts = Object.entries(
   codexStories.reduce((a, s) => ((a[s.meta.status] = (a[s.meta.status] ?? 0) + 1), a), {}),
 );
 const readyNow = codexStories.filter((s) => s.meta.status === "ready" && s.wave === Math.min(...codexStories.filter((x) => x.meta.status === "ready").map((x) => x.wave)));
-const prompts = Object.fromEntries(codexStories.filter((s) => s.meta.status !== "mapped").map((s) => [s.id, promptText(s)]));
+const prompts = Object.fromEntries([...codexStories, ...claude.filter((s) => s.owner === "codex")]
+  .filter((s) => !["mapped", "planned"].includes(s.meta.status)).map((s) => [s.id, promptText(s)]));
 const json = JSON.stringify(prompts).replace(/</g, "\\u003c");
 
 const html = `<!DOCTYPE html>
@@ -428,8 +430,8 @@ ${counts.map(([s, n]) => `<div><b>${n}</b><span>${esc(STATUS[s] ?? s)}</span></d
 </div></section>
 ${waves.map(waveSection).join("\n")}
 <section class="band claude" id="claude"><div class="wrap">
-<h2>Claude track</h2>
-<p class="note">Shared foundations, contracts, design-critical surfaces and security work stay with Claude. Claude also reviews every Codex PR in place, flags shared-file overlaps, fixes gaps in one push per PR, merges after green CI, and waits for your go-ahead before opening the next wave.</p>
+<h2>Claude track, now built by Codex</h2>
+<p class="note">Since Dec 26 Codex builds these foundation stories too, and Claude reviews each PR adversarially: it reads the diff against the contract, tries to break it, flags shared-file overlaps, fixes gaps in one push per PR, and merges after green CI and your go-ahead. A story's prompt appears here when its gate is met. Claude still writes the per-wave UX review (C7).</p>
 <div class="grid">${claude.map(storyCard).join("\n")}</div>
 </div></section>
 <section class="band" id="ownership"><div class="wrap">
