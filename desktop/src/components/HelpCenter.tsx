@@ -126,11 +126,14 @@ export function HelpCenter({
     [view],
   );
 
+  const hasResults = listed.length > 0;
   const selected = useMemo(
     () => listed.find((candidate) => candidate.chunkId === selectedId) ?? listed[0] ?? null,
     [listed, selectedId],
   );
 
+  // An empty list can also mean no search ran or no article could be verified.
+  const noMatch = view.abstainReason === "no-match";
   const isPresentedAnswer =
     view.status === "answer" && selected !== null && selected.chunkId === view.answer?.chunkId;
 
@@ -222,7 +225,7 @@ export function HelpCenter({
    * taking it would strand a keyboard user inside the search box.
    */
   const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (listed.length === 0) return;
+    if (!hasResults) return;
     const last = listed.length - 1;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -243,10 +246,10 @@ export function HelpCenter({
   };
 
   useEffect(() => {
-    if (!open) return;
+    const list = listRef.current;
     const active = listed[activeIndex];
-    if (!active || !listRef.current) return;
-    const option = listRef.current.querySelector<HTMLElement>(
+    if (!open || !list || !active) return;
+    const option = list.querySelector<HTMLElement>(
       `[data-chunk-id="${CSS.escape(active.chunkId)}"]`,
     );
     // Keeping the active option visible is a convenience, not a guarantee:
@@ -293,8 +296,8 @@ export function HelpCenter({
                 id="help-search-input"
                 role="combobox"
                 aria-label="Search help"
-                aria-expanded={listed.length > 0}
-                aria-controls={listboxId}
+                aria-expanded={hasResults}
+                aria-controls={hasResults ? listboxId : undefined}
                 aria-autocomplete="list"
                 aria-describedby="help-search-hint"
                 aria-activedescendant={
@@ -331,57 +334,60 @@ export function HelpCenter({
             </select>
 
             <p className="help-result-count" aria-live="polite">
-              {listed.length} {listed.length === 1 ? "result" : "results"}
+              {(hasResults || noMatch) &&
+                `${listed.length} ${listed.length === 1 ? "result" : "results"}`}
             </p>
             <p className="help-retrieval-mode">
               Offline hybrid retrieval · no network, no model · corpus{" "}
               <span className="help-digest">{view.corpusDigest.slice(0, 12)}</span>
             </p>
 
-            <ul
-              className="help-list"
-              id={listboxId}
-              ref={listRef}
-              role="listbox"
-              aria-label={view.status === "browse" ? "Help articles" : "Help search results"}
-            >
-              {listed.map((candidate, index) => (
-                <li
-                  key={candidate.chunkId}
-                  id={optionId(candidate.chunkId)}
-                  data-chunk-id={candidate.chunkId}
-                  role="option"
-                  className={
-                    "help-list-item" +
-                    (candidate.chunkId === selected?.chunkId ? " is-selected" : "") +
-                    (index === activeIndex ? " is-active" : "")
-                  }
-                  aria-selected={candidate.chunkId === selected?.chunkId}
-                  onClick={() => commitActive(index)}
-                >
-                  <span className="help-list-topic">{topicLabel(candidate.topic)}</span>
-                  <strong>{candidate.title}</strong>
-                  <span>{candidate.summary}</span>
-                  <span className="help-list-labels">
-                    {candidate.chunkId === view.answer?.chunkId ? (
-                      <span className="help-badge-answer">Answer</span>
-                    ) : (
-                      <span className="help-badge-suggestion">Suggestion</span>
+            {hasResults && (
+              <ul
+                className="help-list"
+                id={listboxId}
+                ref={listRef}
+                role="listbox"
+                aria-label={view.status === "browse" ? "Help articles" : "Help search results"}
+              >
+                {listed.map((candidate, index) => (
+                  <li
+                    key={candidate.chunkId}
+                    id={optionId(candidate.chunkId)}
+                    data-chunk-id={candidate.chunkId}
+                    role="option"
+                    className={
+                      "help-list-item" +
+                      (candidate.chunkId === selected?.chunkId ? " is-selected" : "") +
+                      (index === activeIndex ? " is-active" : "")
+                    }
+                    aria-selected={candidate.chunkId === selected?.chunkId}
+                    onClick={() => commitActive(index)}
+                  >
+                    <span className="help-list-topic">{topicLabel(candidate.topic)}</span>
+                    <strong>{candidate.title}</strong>
+                    <span>{candidate.summary}</span>
+                    <span className="help-list-labels">
+                      {candidate.chunkId === view.answer?.chunkId ? (
+                        <span className="help-badge-answer">Answer</span>
+                      ) : (
+                        <span className="help-badge-suggestion">Suggestion</span>
+                      )}
+                    </span>
+                    {candidate.matchedTerms.length > 0 && (
+                      <small>
+                        Matched {candidate.matchedTerms.slice(0, 3).join(", ")} · rank signal{" "}
+                        {rankSignal(candidate.score)} — a ranking signal, not a certification
+                      </small>
                     )}
-                  </span>
-                  {candidate.matchedTerms.length > 0 && (
-                    <small>
-                      Matched {candidate.matchedTerms.slice(0, 3).join(", ")} · rank signal{" "}
-                      {rankSignal(candidate.score)} — a ranking signal, not a certification
-                    </small>
-                  )}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
           </aside>
 
           <p className="sr-only" role="status" aria-live="polite">
-            {view.headline}. {selected ? `Showing ${selected.title}.` : "Nothing is shown."}
+            {selected && `Showing ${selected.title}.`}
           </p>
 
           {/*
@@ -410,7 +416,7 @@ export function HelpCenter({
               )}
             </section>
 
-            {selected ? (
+            {selected && (
               <>
                 {!isPresentedAnswer && view.status !== "browse" && (
                   <p className="help-suggestion-note" role="note">
@@ -492,14 +498,11 @@ export function HelpCenter({
                   <p className="help-unknowns-note">{HELP_VIEW_UNKNOWNS.note}</p>
                 </section>
               </>
-            ) : (
-              <div className="help-empty" role="status">
+            )}
+            {noMatch && (
+              <div className="help-empty">
                 <h3>No matching guidance</h3>
-                <p>
-                  {view.status === "rejected"
-                    ? view.detail
-                    : "Try a broader phrase, or clear the topic filter."}
-                </p>
+                <p>Try a broader phrase, or clear the topic filter.</p>
               </div>
             )}
           </article>

@@ -238,12 +238,12 @@ const HEADLINE: Readonly<Record<HelpViewStatus, string>> = Object.freeze({
 
 const DETAIL: Readonly<Record<Exclude<HelpViewStatus, "rejected">, string>> = Object.freeze({
   browse:
-    "Search the documentation shipped in this build. Retrieval runs on this machine; nothing is sent anywhere.",
+    "Enter a question or a few keywords to search the documentation on this machine.",
   answer: "Every quote below was re-read from the corpus before it was shown.",
   ambiguous:
     "Two or more articles scored too closely to call one the answer. They are listed as candidates; none is being presented as the response.",
   "low-confidence":
-    "Some articles matched, but none strongly enough to answer. They are listed as candidates, not as an answer.",
+    "No article matched closely enough to show. Try a more specific phrase.",
   "no-match":
     "The shipped documentation contains nothing matching that question, so Help is not guessing at one.",
 });
@@ -284,15 +284,15 @@ export function helpViewState(
   const outcome: HelpRetrievalOutcome = searchHelpCorpus(query, { ...options, corpus });
 
   if (outcome.kind === "abstained") {
-    // `no-query` is a reader who has not asked yet, not a reader whose question
-    // failed, and an empty corpus is indistinguishable to a reader from a
-    // corpus that documents nothing relevant.
+    // Keep the public status vocabulary stable. An empty collection and
+    // a search with no hits share a status but need different guidance.
     const status: HelpViewStatus =
       outcome.reason === "no-query"
         ? "browse"
         : outcome.reason === "below-threshold"
           ? "low-confidence"
           : "no-match";
+    const empty = outcome.reason === "empty-corpus";
     return Object.freeze({
       ...base,
       status,
@@ -300,8 +300,8 @@ export function helpViewState(
       candidates: Object.freeze([]),
       rejection: null,
       abstainReason: outcome.reason,
-      headline: HEADLINE[status],
-      detail: DETAIL[status as Exclude<HelpViewStatus, "rejected">],
+      headline: empty ? "Help collection empty" : HEADLINE[status],
+      detail: empty ? "No articles are available to search." : DETAIL[status],
     });
   }
 
@@ -319,8 +319,8 @@ export function helpViewState(
       candidates: Object.freeze([]),
       rejection: null,
       abstainReason: "unverifiable-results",
-      headline: HEADLINE["no-match"],
-      detail: DETAIL["no-match"],
+      headline: "Matching articles unavailable",
+      detail: "Help could not verify the matching articles, so none are shown.",
     });
   }
 

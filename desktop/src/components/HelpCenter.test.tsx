@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HelpCenter } from "./HelpCenter";
+import * as retrieval from "../lib/help/retrieval/hybrid";
+import * as helpView from "../lib/help/view";
 import {
+  HELP_VIEW_EMPTY_CORPUS,
   HELP_VIEW_FIXTURE_CORPUS,
   HELP_VIEW_FIXTURE_QUERIES,
 } from "../lib/help/view.fixtures";
@@ -29,6 +32,30 @@ function optionTitles() {
     .map((option) => option.querySelector("strong")?.textContent ?? "");
 }
 
+function expectCollapsedSearch() {
+  const input = searchBox();
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  expect(input).not.toHaveAttribute("aria-controls");
+  expect(input).not.toHaveAttribute("aria-activedescendant");
+  expect(screen.queryByRole("listbox", { hidden: true })).not.toBeInTheDocument();
+}
+
+function expectLinkedResults() {
+  const input = searchBox();
+  const list = screen.getByRole("listbox", { name: "Help search results" });
+  const options = within(list).getAllByRole("option");
+  expect(input).toHaveAttribute("aria-expanded", "true");
+  expect(input).toHaveAttribute("aria-controls", list.id);
+  expect(input).toHaveAttribute("aria-activedescendant", options[0].id);
+  expect(input).toHaveFocus();
+  return options;
+}
+
+function expectNoMissMessage() {
+  expect(screen.queryByText("No matching guidance")).not.toBeInTheDocument();
+  expect(screen.queryByText("0 results")).not.toBeInTheDocument();
+}
+
 const renderHelp = (props: Record<string, unknown> = {}) =>
   render(
     <HelpCenter open onClose={vi.fn()} corpus={HELP_VIEW_FIXTURE_CORPUS} {...props} />,
@@ -40,7 +67,7 @@ describe("Help surface", () => {
 
     expect(screen.getByRole("dialog", { name: "Help" })).toBeInTheDocument();
     expect(searchBox()).toBeInTheDocument();
-    expect(screen.getByRole("listbox", { name: "Help articles" })).toBeInTheDocument();
+    expectCollapsedSearch();
     expect(screen.getByText(/Offline hybrid retrieval/)).toHaveTextContent(
       /no network, no model/,
     );
@@ -130,6 +157,31 @@ describe("Help retrieval states", () => {
     const outcome = screen.getByRole("status", { name: "Help retrieval outcome" });
     expect(outcome).toHaveTextContent("No confident answer");
     expect(outcome).toHaveTextContent("below-threshold");
+    expect(outcome).toHaveTextContent("Try a more specific phrase");
+    expect(outcome).not.toHaveTextContent(/listed as candidates/);
+    expectCollapsedSearch();
+    expectNoMissMessage();
+  });
+
+  it("keeps low-confidence suggestions navigable when the view supplies them", () => {
+    const { lowConfidence, ambiguous } = HELP_VIEW_FIXTURE_QUERIES;
+    const weak = helpView.helpViewState(lowConfidence, HELP_VIEW_FIXTURE_CORPUS);
+    const { candidates } = helpView.helpViewState(ambiguous, HELP_VIEW_FIXTURE_CORPUS);
+    const view = vi.spyOn(helpView, "helpViewState").mockReturnValue({
+      ...weak,
+      detail: "Review the suggested articles.",
+      candidates,
+    });
+    try {
+      renderHelp({ initialQuery: lowConfidence });
+      const options = expectLinkedResults();
+      expect(options[0]).toHaveTextContent("Suggestion");
+      fireEvent.keyDown(searchBox(), { key: "ArrowDown" });
+      expect(searchBox()).toHaveAttribute("aria-activedescendant", options[1].id);
+      expect(screen.queryByRole("region", { name: "Cited answer" })).not.toBeInTheDocument();
+    } finally {
+      view.mockRestore();
+    }
   });
 
   it("says nothing matched rather than guessing", () => {
@@ -139,17 +191,77 @@ describe("Help retrieval states", () => {
     const outcome = screen.getByRole("status", { name: "Help retrieval outcome" });
     expect(outcome).toHaveTextContent("No documented answer");
     expect(outcome).toHaveTextContent(/not guessing at one/);
-    expect(optionTitles()).toHaveLength(0);
+    expect(screen.getByText("0 results")).toBeInTheDocument();
+    expectCollapsedSearch();
     expect(screen.getByRole("heading", { name: "No matching guidance" })).toBeInTheDocument();
   });
 
-  it("reports a rejected query as a rejection, not an abstention", () => {
+  it.each([
+    ["query-too-long", "x".repeat(600)],
+    ["query-too-many-bytes", "測".repeat(400)],
+    ["control-characters", "lantern\u0007workspace"],
+  ])("reports %s once without claiming a search ran", (reason, query) => {
     renderHelp();
-    type("x".repeat(600));
+    type(query);
 
     const outcome = screen.getByRole("alert", { name: "Help retrieval outcome" });
     expect(outcome).toHaveTextContent("Question not searched");
-    expect(outcome).toHaveTextContent("query-too-long");
+    expect(outcome).toHaveTextContent(reason);
+    expect(screen.getAllByText(/Question not searched/)).toHaveLength(1);
+    expectNoMissMessage();
+    expect(screen.queryByText(/Nothing is shown/)).not.toBeInTheDocument();
+    expectCollapsedSearch();
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it("distinguishes an empty collection from a search with no matches", () => {
+    renderHelp({ corpus: HELP_VIEW_EMPTY_CORPUS, initialQuery: "lantern" });
+
+    const outcome = screen.getByRole("status", { name: "Help retrieval outcome" });
+    expect(outcome).toHaveTextContent("No articles are available");
+    expectCollapsedSearch();
+    expect(outcome).not.toHaveTextContent("No documented answer");
+    expectNoMissMessage();
+  });
+
+  it("distinguishes unavailable evidence from a search with no matches", () => {
+    const query = HELP_VIEW_FIXTURE_QUERIES.answer;
+    const results = retrieval.searchHelpCorpus(query, { corpus: HELP_VIEW_FIXTURE_CORPUS });
+    expect(results.kind).toBe("results");
+    // The search found an article, but its source is no longer available to the view.
+    const search = vi.spyOn(retrieval, "searchHelpCorpus").mockReturnValue(results);
+    try {
+      renderHelp({ corpus: HELP_VIEW_EMPTY_CORPUS, initialQuery: query });
+      const outcome = screen.getByRole("status", { name: "Help retrieval outcome" });
+      expect(outcome).toHaveTextContent("could not verify the matching articles");
+      expect(outcome).not.toHaveTextContent("No documented answer");
+      expectCollapsedSearch();
+      expectNoMissMessage();
+    } finally {
+      search.mockRestore();
+    }
+  });
+
+  it("updates the outcome as the reader corrects and clears a question", () => {
+    renderHelp();
+    type(HELP_VIEW_FIXTURE_QUERIES.noMatch);
+    expect(screen.getByText("No matching guidance")).toBeInTheDocument();
+
+    type("x".repeat(600));
+    expect(screen.queryByText("No matching guidance")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Question not searched");
+
+    type(HELP_VIEW_FIXTURE_QUERIES.answer);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Cited answer" })).toBeInTheDocument();
+    expect(screen.getByText(/Showing Set up the Lantern workspace/)).toBeInTheDocument();
+    const count = optionTitles().length;
+    expect(screen.getByText(`${count} ${count === 1 ? "result" : "results"}`)).toBeInTheDocument();
+
+    type("");
+    expect(screen.queryByRole("region", { name: "Cited answer" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Showing Set up the Lantern workspace/)).not.toBeInTheDocument();
+    expect(searchBox()).toHaveFocus();
   });
 
   it("browses the corpus before a question is asked", () => {
@@ -158,7 +270,8 @@ describe("Help retrieval states", () => {
     expect(
       screen.getByRole("status", { name: "Help retrieval outcome" }),
     ).toHaveTextContent("Browse the Help corpus");
-    expect(screen.getByRole("listbox", { name: "Help articles" })).toBeInTheDocument();
+    expectNoMissMessage();
+    expectCollapsedSearch();
   });
 });
 
@@ -168,6 +281,29 @@ describe("Help keyboard navigation", () => {
     if (!activeId) return null;
     return document.getElementById(activeId)?.querySelector("strong")?.textContent ?? null;
   };
+
+  it("restores valid listbox and option references when results return", () => {
+    const { ambiguous, noMatch, answer } = HELP_VIEW_FIXTURE_QUERIES;
+    renderHelp({ initialQuery: ambiguous });
+    const input = searchBox();
+    const options = expectLinkedResults();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", options[1].id);
+
+    type(noMatch);
+    expectCollapsedSearch();
+    expect(options[1]).not.toBeInTheDocument();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expectCollapsedSearch();
+
+    type(answer);
+    expectLinkedResults();
+    type("");
+    expectCollapsedSearch();
+    type(ambiguous);
+    expectLinkedResults();
+    expect(searchBox()).toBe(input);
+  });
 
   it("moves the active option with the arrows without leaving the search field", () => {
     renderHelp();
